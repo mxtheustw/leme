@@ -6,6 +6,8 @@ import br.com.leme.account.AccountRepository;
 import br.com.leme.account.Item;
 import br.com.leme.account.ItemRepository;
 import br.com.leme.config.TimeConfig;
+import br.com.leme.insight.AlertKind;
+import br.com.leme.insight.AlertRepository;
 import br.com.leme.pluggy.PluggyAccount;
 import br.com.leme.pluggy.PluggyClient;
 import br.com.leme.pluggy.PluggyException;
@@ -61,6 +63,7 @@ class SyncServiceTest {
     @Autowired ItemRepository items;
     @Autowired AccountRepository accounts;
     @Autowired TransactionRepository transactions;
+    @Autowired AlertRepository alerts;
     @Autowired JdbcTemplate jdbc;
     @Autowired TransactionTemplate tx;
     @Autowired MutableClock clock;
@@ -84,7 +87,7 @@ class SyncServiceTest {
 
         SyncReport report = syncService.syncUser(user.getId());
 
-        assertThat(report).isEqualTo(new SyncReport(1, 1, 2, List.of()));
+        assertThat(report).isEqualTo(new SyncReport(1, 1, 2, 0, List.of()));
         assertThat(accounts.findById("acc-1")).get()
                 .satisfies(a -> assertThat(a.getBalance()).isEqualByComparingTo("1500.00"));
         assertThat(transactions.findById("tx-1")).get()
@@ -154,6 +157,26 @@ class SyncServiceTest {
         assertThat(accounts.count()).isZero();
         assertThat(transactions.count()).isZero();
         assertThat(items.findById("item-1")).get().satisfies(i -> assertThat(i.getLastError()).isEqualTo("timeout"));
+    }
+
+    @Test
+    void createsAlertsOnlyOnce() {
+        items.save(new Item("item-1", user, "Nubank"));
+        when(pluggy.listAccounts("item-1")).thenReturn(List.of(bankAccount("acc-1", "10.00")));
+        when(pluggy.listTransactions(eq("acc-1"), any(), any())).thenReturn(List.of(
+                pluggyTx("tx-1", "DEBIT", "89.90", "MERCADO EXTRA"),
+                pluggyTx("tx-2", "DEBIT", "89.90", "MERCADO EXTRA")));
+
+        SyncReport first = syncService.syncUser(user.getId());
+        SyncReport second = syncService.syncUser(user.getId());
+
+        assertThat(first.newAlerts()).isEqualTo(1);
+        assertThat(second.newAlerts()).isZero();
+        assertThat(alerts.findByUserIdOrderByCreatedAtDesc(user.getId())).singleElement().satisfies(alert -> {
+            assertThat(alert.getKind()).isEqualTo(AlertKind.DUPLICATE);
+            assertThat(alert.getKey()).isEqualTo("dup:tx-1:tx-2");
+            assertThat(alert.isRead()).isFalse();
+        });
     }
 
     private static PluggyAccount bankAccount(String id, String balance) {

@@ -2,6 +2,7 @@ package br.com.leme.sync;
 
 import br.com.leme.account.Item;
 import br.com.leme.account.ItemRepository;
+import br.com.leme.insight.InsightService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -17,10 +18,12 @@ public class SyncService {
 
     private final ItemRepository items;
     private final ItemSynchronizer synchronizer;
+    private final InsightService insights;
 
-    public SyncService(ItemRepository items, ItemSynchronizer synchronizer) {
+    public SyncService(ItemRepository items, ItemSynchronizer synchronizer, InsightService insights) {
         this.items = items;
         this.synchronizer = synchronizer;
+        this.insights = insights;
     }
 
     /** Sincroniza todos os bancos do usuário. Um banco com erro não impede os outros. */
@@ -43,8 +46,9 @@ public class SyncService {
                 synchronizer.markFailed(item.getId(), message);
             }
         }
-        // Categorização (etapa 6) e alertas (etapa 3) entram aqui.
-        return new SyncReport(itemCount, accountCount, transactionCount, List.copyOf(errors));
+        // A categorização com IA (etapa 6) entra aqui, antes dos alertas.
+        int newAlerts = insights.refreshAlerts(userId).size();
+        return new SyncReport(itemCount, accountCount, transactionCount, newAlerts, List.copyOf(errors));
     }
 
     public List<Integer> usersWithConnections() {
