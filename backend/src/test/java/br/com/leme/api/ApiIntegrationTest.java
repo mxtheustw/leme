@@ -2,6 +2,7 @@ package br.com.leme.api;
 
 import br.com.leme.MutableClock;
 import br.com.leme.TestcontainersConfig;
+import br.com.leme.auth.AuthenticatedUser;
 import br.com.leme.config.TimeConfig;
 import br.com.leme.pluggy.PluggyClient;
 import br.com.leme.pluggy.PluggyException;
@@ -30,6 +31,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -38,7 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Testa a API de ponta a ponta: HTTP, validação, services, SQL e Postgres reais. Só a Pluggy é simulada. */
+/** Testa a API de ponta a ponta: HTTP, segurança, validação, services, SQL e Postgres reais. Só a Pluggy é simulada. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfig.class, ApiIntegrationTest.FixedClockConfig.class})
@@ -89,8 +92,9 @@ class ApiIntegrationTest {
                 VALUES (?, ?, ?, ?::date, ?, ?::numeric, ?, ?)""", id, user, account, date, description, amount, category, source);
     }
 
+    /** Requisição como se o usuário estivesse logado, já com o token CSRF. */
     static MockHttpServletRequestBuilder as(int userId, MockHttpServletRequestBuilder request) {
-        return request.header("X-User-Id", String.valueOf(userId));
+        return request.with(user(new AuthenticatedUser(userId, "Teste", "user" + userId + "@example.com", null))).with(csrf());
     }
 
     @Test

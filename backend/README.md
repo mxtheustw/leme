@@ -21,9 +21,28 @@ Pré-requisitos: Java 21 e Docker (o Maven vem junto, pelo `mvnw`).
 
    Na primeira execução o Flyway cria as tabelas (`src/main/resources/db/migration`).
 
+4. Crie seu usuário (cria ou atualiza a senha, e encerra):
+
+   ```bash
+   ./mvnw spring-boot:run -Dspring-boot.run.arguments="create-user --name='Seu Nome' --email=voce@email.com --password=suaSenha"
+   ```
+
+   Usuários criados pelo frontend antigo continuam entrando com a mesma senha:
+   o hash scrypt é convertido para BCrypt no primeiro login.
+
+## Autenticação
+
+Login por e-mail e senha com **sessão** (Spring Security + Spring Session JDBC):
+a sessão fica no Postgres, então o login sobrevive a reinícios e deploys, e o logout vale na hora.
+
+1. `GET /api/auth/csrf`: devolve o token CSRF e grava o cookie `XSRF-TOKEN`.
+2. `POST /api/auth/login` com `{"email", "password"}` e o header `X-XSRF-TOKEN`: grava o cookie `LEME_SESSION` (HttpOnly).
+3. Nas requisições seguintes, o navegador envia o cookie de sessão; as que alteram dados (POST, PUT, PATCH, DELETE) também levam o header `X-XSRF-TOKEN` com o valor do cookie `XSRF-TOKEN`.
+4. `POST /api/auth/logout` encerra a sessão.
+
 ## Endpoints
 
-Até a etapa 5 (login), o usuário vem do header `X-User-Id` (ex.: `curl -H 'X-User-Id: 1' localhost:8080/api/overview`).
+Todos exigem login, exceto `POST /api/auth/login` e `GET /api/auth/csrf`.
 Erros seguem o formato Problem Details (RFC 9457).
 
 | Método | Caminho | Tela |
@@ -52,7 +71,8 @@ Os testes sobem um Postgres próprio com Testcontainers, então só precisam do 
 
 | Pacote | Conteúdo |
 |---|---|
-| `user` | Usuários |
+| `auth` | Login, sessão, CSRF e senhas (Spring Security) |
+| `user` | Usuários e comando `create-user` |
 | `account` | Conexões da Pluggy (`Item`) e contas |
 | `transaction` | Transações e regras de categorização |
 | `insight` | Alertas (assinaturas, aumentos, gastos fora do padrão) |

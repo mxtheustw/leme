@@ -1,20 +1,18 @@
 package br.com.leme.web;
 
+import br.com.leme.auth.AuthenticatedUser;
 import org.springframework.core.MethodParameter;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
-/**
- * PROVISÓRIO (etapa 4): lê o usuário do header X-User-Id.
- * Na etapa 5 passa a ler o usuário autenticado pelo Spring Security; os controllers não mudam.
- */
+/** Entrega aos controllers o id do usuário autenticado pelo Spring Security. */
 @Component
 class CurrentUserIdResolver implements HandlerMethodArgumentResolver {
-
-    static final String HEADER = "X-User-Id";
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
@@ -24,10 +22,10 @@ class CurrentUserIdResolver implements HandlerMethodArgumentResolver {
     @Override
     public Integer resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
                                    NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
-        String value = webRequest.getHeader(HEADER);
-        if (value == null || !value.matches("\\d+")) {
-            throw new UnauthenticatedException();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user) {
+            return user.getId();
         }
-        return Integer.valueOf(value);
+        throw new UnauthenticatedException();
     }
 }

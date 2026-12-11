@@ -50,5 +50,9 @@ public class User {
     public String getTelegramChatId() { return telegramChatId; }
     public Instant getCreatedAt() { return createdAt; }
 
+    public void rename(String name) { this.name = name; }
+
+    public void changePasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+
     public void changeTelegramChatId(String telegramChatId) { this.telegramChatId = telegramChatId; }
 }

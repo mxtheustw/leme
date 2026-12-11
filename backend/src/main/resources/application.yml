@@ -17,6 +17,22 @@ spring:
         order_updates: true
   flyway:
     enabled: true
+  session:
+    jdbc:
+      # As tabelas vêm da migração V2 do Flyway
+      initialize-schema: never
+
+server:
+  servlet:
+    session:
+      # Login dura 30 dias sem uso; cada acesso renova o prazo
+      timeout: 30d
+      cookie:
+        name: LEME_SESSION
+        http-only: true
+        same-site: lax
+        # true em produção (HTTPS); false no desenvolvimento local (HTTP)
+        secure: ${COOKIE_SECURE:false}
 
 leme:
   pluggy:
