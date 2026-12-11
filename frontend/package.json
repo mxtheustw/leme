@@ -5,13 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "db:setup": "node --env-file=.env.local scripts/db-setup.mjs",
-    "user:create": "node --env-file=.env.local scripts/create-user.mjs"
+    "start": "next start"
   },
   "dependencies": {
     "next": "^15.5.0",
-    "postgres": "^3.4.5",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

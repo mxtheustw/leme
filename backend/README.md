@@ -27,6 +27,8 @@ Pré-requisitos: Java 21 e Docker (o Maven vem junto, pelo `mvnw`).
    ./mvnw spring-boot:run -Dspring-boot.run.arguments="create-user --name='Seu Nome' --email=voce@email.com --password=suaSenha"
    ```
 
+   Se a API já estiver rodando na porta 8080, acrescente `--server.port=0` aos argumentos (o comando sobe a aplicação numa porta livre, cria o usuário e sai).
+
    Usuários criados pelo frontend antigo continuam entrando com a mesma senha:
    o hash scrypt é convertido para BCrypt no primeiro login.
 

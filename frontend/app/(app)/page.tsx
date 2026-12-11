@@ -1,43 +1,30 @@
 import Link from "next/link";
+import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { addDays, dateBR, money, monthLabel, monthStart } from "@/lib/format";
-import { alerts, byCategory, currentRange, getAccounts, lastMonths, monthTotals, recentTransactions } from "@/lib/queries";
-import { detectSubscriptions } from "@/lib/insights";
-import { loadTxs } from "@/lib/sync";
+import { addMonths, dateBR, money, monthLabel } from "@/lib/format";
+import type { Account, Overview as OverviewData } from "@/lib/types";
 import { Donut, MonthBars } from "@/components/charts";
 import { TxList } from "@/components/TxList";
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const user = await requireUser();
   const { mes } = await searchParams;
-  const range = currentRange(mes);
-  // Para comparar de forma justa, o mês anterior é cortado no mesmo dia do mês
-  const prevFrom = monthStart(range.from, -1);
-  const prevTo = range.isCurrent ? addDays(prevFrom, Number(range.today.slice(8, 10))) : range.from;
+  const month = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : undefined;
 
-  const [accounts, totals, prevTotals, cats, months, recent, alertList, txs] = await Promise.all([
-    getAccounts(user.id),
-    monthTotals(user.id, range.from, range.to),
-    monthTotals(user.id, prevFrom, prevTo),
-    byCategory(user.id, range.from, range.to),
-    lastMonths(user.id, range.from, 6),
-    recentTransactions(user.id, 8),
-    alerts(user.id, 3),
-    loadTxs(user.id),
+  // Os cálculos (mês anterior cortado no mesmo dia, próximas cobranças etc.) agora ficam na API Java.
+  const [data, accounts] = await Promise.all([
+    api<OverviewData>(`/api/overview${month ? `?month=${month}` : ""}`),
+    api<Account[]>("/api/accounts"),
   ]);
-
-  const subs = detectSubscriptions(txs, range.today).filter((s) => s.active);
-  const upcoming = subs
-    .filter((s) => s.nextDate >= range.today && s.nextDate <= addDays(range.today, 10))
-    .sort((a, b) => a.nextDate.localeCompare(b.nextDate));
 
   const bank = accounts.filter((a) => a.type === "BANK");
   const cards = accounts.filter((a) => a.type === "CREDIT");
-  const cash = bank.reduce((s, a) => s + a.balance, 0);
-  const cardBill = cards.reduce((s, a) => s + a.balance, 0);
-  const delta = prevTotals.spent ? (totals.spent / prevTotals.spent - 1) * 100 : null;
+  const delta = data.spentChangePercent;
   const firstName = user.name.split(" ")[0];
-  const ym = range.from.slice(0, 7);
+  const ym = data.month;
+  const totals = data.totals;
+  const upcoming = data.upcomingSubscriptions;
+  const alertList = data.latestAlerts;
 
   if (!accounts.length) {
     return (
@@ -56,20 +43,20 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div>
           <h1>Olá, {firstName} 👋</h1>
           <p className="muted" style={{ margin: 0 }}>
-            {range.isCurrent ? "Seu mês até agora" : `Resumo de ${monthLabel(ym)}`}
+            {data.currentMonth ? "Seu mês até agora" : `Resumo de ${monthLabel(ym)}`}
           </p>
         </div>
         <div className="row">
-          <Link className="btn ghost small" href={`/?mes=${monthStart(range.from, -1).slice(0, 7)}`}>‹</Link>
+          <Link className="btn ghost small" href={`/?mes=${addMonths(ym, -1)}`}>‹</Link>
           <span className="small">{monthLabel(ym)}</span>
-          {!range.isCurrent && <Link className="btn ghost small" href={`/?mes=${range.to.slice(0, 7)}`}>›</Link>}
+          {!data.currentMonth && <Link className="btn ghost small" href={`/?mes=${addMonths(ym, 1)}`}>›</Link>}
         </div>
       </div>
 
       <div className="grid three">
         <div className="card">
           <div className="stat-label">Saldo em conta</div>
-          <div className="stat-value">{money(cash)}</div>
+          <div className="stat-value">{money(data.cash)}</div>
           <div className="small muted">{bank.length} conta(s)</div>
         </div>
         <div className="card">
@@ -84,7 +71,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div className="card">
           <div className="stat-label">Entradas no mês</div>
           <div className="stat-value pos">{money(totals.income)}</div>
-          {cards.length > 0 && <div className="small muted">Faturas em aberto: {money(cardBill)}</div>}
+          {cards.length > 0 && <div className="small muted">Faturas em aberto: {money(data.cardBill)}</div>}
         </div>
       </div>
 
@@ -109,11 +96,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       <div className="grid two">
         <div className="card">
           <h2>Para onde foi o dinheiro</h2>
-          <Donut data={cats} />
+          <Donut data={data.categories} />
         </div>
         <div className="card">
           <h2>Últimos 6 meses</h2>
-          <MonthBars data={months} active={range.from} />
+          <MonthBars data={data.lastMonths} active={ym} />
           <div className="row small muted" style={{ marginTop: 8 }}>
             <span className="dot" style={{ background: "var(--income)" }} /> Entradas
             <span className="dot" style={{ background: "var(--spend)", marginLeft: 12 }} /> Gastos
@@ -127,7 +114,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             <h2>Últimas transações</h2>
             <Link href="/transacoes" className="small muted">ver todas ›</Link>
           </div>
-          <TxList txs={recent} />
+          <TxList txs={data.recentTransactions} />
         </div>
         <div className="stack">
           <div className="card">
@@ -161,7 +148,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                     {a.type === "CREDIT" ? (
                       <>
                         {money(a.balance)}
-                        {a.credit_limit ? <span className="small muted"> / {money(a.credit_limit)}</span> : null}
+                        {a.creditLimit ? <span className="small muted"> / {money(a.creditLimit)}</span> : null}
                       </>
                     ) : (
                       money(a.balance)

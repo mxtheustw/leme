@@ -49,7 +49,7 @@ export function Donut({ data }: { data: { category: string; total: number }[] })
   );
 }
 
-export function MonthBars({ data, active }: { data: { ym: string; spent: number; income: number }[]; active: string }) {
+export function MonthBars({ data, active }: { data: { month: string; spent: number; income: number }[]; active: string }) {
   const max = Math.max(1, ...data.flatMap((d) => [d.spent, d.income]));
   const w = 320;
   const h = 150;
@@ -62,17 +62,17 @@ export function MonthBars({ data, active }: { data: { ym: string; spent: number;
         const x = i * slot + slot / 2;
         const hi = (d.income / max) * (h - 8);
         const hs = (d.spent / max) * (h - 8);
-        const isActive = d.ym === active.slice(0, 7);
+        const isActive = d.month === active;
         return (
-          <a key={d.ym} href={`/?mes=${d.ym}`}>
+          <a key={d.month} href={`/?mes=${d.month}`}>
             <rect x={x - bw - 2} y={h - hi} width={bw} height={hi} rx="3" fill="var(--income)" opacity={isActive ? 1 : 0.55}>
-              <title>{`Entradas ${monthLabel(d.ym)}: ${money(d.income)}`}</title>
+              <title>{`Entradas ${monthLabel(d.month)}: ${money(d.income)}`}</title>
             </rect>
             <rect x={x + 2} y={h - hs} width={bw} height={hs} rx="3" fill="var(--spend)" opacity={isActive ? 1 : 0.55}>
-              <title>{`Gastos ${monthLabel(d.ym)}: ${money(d.spent)}`}</title>
+              <title>{`Gastos ${monthLabel(d.month)}: ${money(d.spent)}`}</title>
             </rect>
             <text x={x} y={h + 16} textAnchor="middle" className={isActive ? "bar-label active" : "bar-label"}>
-              {monthLabel(d.ym)}
+              {monthLabel(d.month)}
             </text>
           </a>
         );

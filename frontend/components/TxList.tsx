@@ -1,6 +1,6 @@
 import { COLORS } from "@/lib/categories";
 import { dateBR, money } from "@/lib/format";
-import type { TxRow } from "@/lib/queries";
+import type { TxRow } from "@/lib/types";
 import { CategorySelect } from "./CategorySelect";
 
 function title(t: TxRow) {
@@ -28,7 +28,7 @@ export function TxList({ txs, editable = false, groupByDay = false }: { txs: TxR
                 <div className="tx-desc" title={t.description}>{title(t)}</div>
                 <div className="tx-meta">
                   {editable ? <CategorySelect txId={t.id} value={t.category} /> : <span>{cat}</span>}
-                  <span>· {t.account_name}</span>
+                  <span>· {t.accountName}</span>
                   {!groupByDay && <span>· {dateBR(day)}</span>}
                 </div>
               </div>
