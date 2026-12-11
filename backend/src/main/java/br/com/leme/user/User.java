@@ -50,5 +50,5 @@ public class User {
     public String getTelegramChatId() { return telegramChatId; }
     public Instant getCreatedAt() { return createdAt; }
 
-    public void setTelegramChatId(String telegramChatId) { this.telegramChatId = telegramChatId; }
+    public void changeTelegramChatId(String telegramChatId) { this.telegramChatId = telegramChatId; }
 }

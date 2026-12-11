@@ -1,5 +1,7 @@
 package br.com.leme.transaction;
 
+import com.fasterxml.jackson.annotation.JsonValue;
+
 import java.util.Arrays;
 
 /** De onde veio a categoria de uma transação. Gravado no banco em minúsculas. */
@@ -15,6 +17,7 @@ public enum CategorySource {
         this.dbValue = dbValue;
     }
 
+    @JsonValue
     public String dbValue() {
         return dbValue;
     }

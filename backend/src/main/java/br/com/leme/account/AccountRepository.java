@@ -6,5 +6,5 @@ import java.util.List;
 
 public interface AccountRepository extends JpaRepository<Account, String> {
 
-    List<Account> findByUserIdOrderByName(Integer userId);
+    List<Account> findByUserIdOrderByTypeAscNameAsc(Integer userId);
 }

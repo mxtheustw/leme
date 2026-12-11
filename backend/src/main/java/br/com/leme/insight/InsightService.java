@@ -4,6 +4,7 @@ import br.com.leme.transaction.TransactionRepository;
 import br.com.leme.transaction.TransactionSnapshot;
 import br.com.leme.user.User;
 import br.com.leme.user.UserRepository;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +58,21 @@ public class InsightService {
                 .map(draft -> new Alert(user, draft.key(), draft.kind(), draft.title(), draft.body()))
                 .toList();
         return alerts.saveAll(created);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Alert> latestAlerts(Integer userId, int limit) {
+        return alerts.findByUserIdOrderByCreatedAtDescIdDesc(userId, Limit.of(limit));
+    }
+
+    @Transactional(readOnly = true)
+    public long unreadAlerts(Integer userId) {
+        return alerts.countByUserIdAndReadFalse(userId);
+    }
+
+    @Transactional
+    public void markAllAlertsRead(Integer userId) {
+        alerts.markAllRead(userId);
     }
 
     private List<TransactionSnapshot> history(Integer userId, LocalDate today) {

@@ -1,5 +1,7 @@
 package br.com.leme.insight;
 
+import com.fasterxml.jackson.annotation.JsonValue;
+
 import java.util.Arrays;
 
 /** Tipos de alerta gerados pelos insights. Gravados no banco com o valor em português. */
@@ -16,6 +18,7 @@ public enum AlertKind {
         this.dbValue = dbValue;
     }
 
+    @JsonValue
     public String dbValue() {
         return dbValue;
     }

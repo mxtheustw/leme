@@ -1,11 +1,17 @@
 package br.com.leme.transaction;
 
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Categorias fixas do app e a chave que identifica um estabelecimento. */
 public final class Categories {
+
+    public static final List<String> ALL = List.of(
+            "Alimentação", "Mercado", "Transporte", "Moradia", "Contas e serviços", "Assinaturas", "Saúde",
+            "Educação", "Lazer", "Compras", "Viagem", "Cuidados pessoais", "Pets", "Impostos e taxas",
+            "Salário", "Outras receitas", "Investimentos", "Transferências", "Pagamento de fatura", "Outros");
 
     public static final String OTHERS = "Outros";
 
@@ -23,6 +29,10 @@ public final class Categories {
     private static final int MAX_KEY_LENGTH = 40;
 
     private Categories() {
+    }
+
+    public static boolean isValid(String category) {
+        return category != null && ALL.contains(category);
     }
 
     /** Neutra ou receita: não entra nas contas de gasto. */

@@ -28,7 +28,7 @@ O backend tem instruções próprias no [README do backend](backend/README.md).
 - [x] 1. Projeto Spring Boot, entidades JPA e migrações Flyway
 - [x] 2. Integração com a Pluggy e sincronização agendada
 - [x] 3. Assinaturas e alertas, com testes
-- [ ] 4. API REST
+- [x] 4. API REST
 - [ ] 5. Autenticação com Spring Security
 - [ ] 6. Categorização e chat com IA
 - [ ] 7. Frontend consumindo a API e deploy

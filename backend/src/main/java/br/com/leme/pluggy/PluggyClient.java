@@ -107,7 +107,7 @@ public class PluggyClient {
                     .body(type);
         } catch (RestClientResponseException e) {
             throw new PluggyException("Pluggy %s falhou (%d): %s"
-                    .formatted(uri.getPath(), e.getStatusCode().value(), e.getResponseBodyAsString()), e);
+                    .formatted(uri.getPath(), e.getStatusCode().value(), e.getResponseBodyAsString()), e.getStatusCode().value(), e);
         }
     }
 
@@ -131,7 +131,7 @@ public class PluggyClient {
             return apiKey;
         } catch (RestClientResponseException e) {
             throw new PluggyException("Pluggy /auth falhou (%d): %s"
-                    .formatted(e.getStatusCode().value(), e.getResponseBodyAsString()), e);
+                    .formatted(e.getStatusCode().value(), e.getResponseBodyAsString()), e.getStatusCode().value(), e);
         }
     }
 
