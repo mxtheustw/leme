@@ -1,0 +1,19 @@
+# Segredos
+.env
+.env.local
+*.env
+
+# Frontend
+node_modules/
+.next/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# Backend (Java)
+backend/target/
+*.class
+.idea/
+*.iml
+.vscode/
+.DS_Store
