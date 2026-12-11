@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: leme
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/leme}
+    username: ${DB_USER:leme}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true

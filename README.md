@@ -21,11 +21,11 @@ Integrações: [Pluggy](https://pluggy.ai) (Open Finance) e API da Anthropic (Cl
 ## Rodando
 
 Por enquanto, o protótipo completo roda sozinho a partir de `frontend/`. Veja o [README do frontend](frontend/README.md).
-As instruções do backend entram aqui conforme as etapas forem concluídas.
+O backend tem instruções próprias no [README do backend](backend/README.md).
 
 ## Roteiro
 
-- [ ] 1. Projeto Spring Boot, entidades JPA e migrações Flyway
+- [x] 1. Projeto Spring Boot, entidades JPA e migrações Flyway
 - [ ] 2. Integração com a Pluggy e sincronização agendada
 - [ ] 3. Assinaturas e alertas, com testes
 - [ ] 4. API REST
