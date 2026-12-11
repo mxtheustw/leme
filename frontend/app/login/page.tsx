@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+
+export const maxDuration = 60; // a API pode estar acordando (plano gratuito do Render)
 import { getUser } from "@/lib/auth";
 import { login } from "../actions";
 import { Logo } from "@/components/Logo";
