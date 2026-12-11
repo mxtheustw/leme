@@ -44,3 +44,11 @@ leme:
       enabled: ${SYNC_SCHEDULER_ENABLED:true}
       # Todo dia às 7h no horário de Brasília (10h UTC, como no vercel.json do frontend)
       cron: "0 0 7 * * *"
+  anthropic:
+    # Sem chave, a categorização usa só regras + Pluggy e o chat responde 503.
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    # Chat: precisa raciocinar sobre os dados e usar ferramentas.
+    model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+    # Categorização: tarefa simples e em volume, vai no modelo mais barato.
+    fast-model: ${ANTHROPIC_FAST_MODEL:claude-haiku-5-5}

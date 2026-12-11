@@ -30,5 +30,5 @@ O backend tem instruções próprias no [README do backend](backend/README.md).
 - [x] 3. Assinaturas e alertas, com testes
 - [x] 4. API REST
 - [x] 5. Autenticação com Spring Security
-- [ ] 6. Categorização e chat com IA
+- [x] 6. Categorização e chat com IA
 - [ ] 7. Frontend consumindo a API e deploy

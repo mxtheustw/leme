@@ -58,6 +58,13 @@ Erros seguem o formato Problem Details (RFC 9457).
 | GET, POST, DELETE | `/api/items`, `/api/items/{id}` | Conexões com bancos |
 | POST | `/api/sync` | Sincronizar agora |
 | GET, PUT | `/api/me`, `/api/me/telegram` | Usuário e Telegram |
+| POST | `/api/chat` | Chat com o Claude (`{"messages": [{"role": "user", "content": "..."}]}`) |
+
+## IA (Claude)
+
+- **Categorização** roda ao fim de cada sincronização, antes dos alertas: regras que o usuário criou, depois o modelo barato (`ANTHROPIC_FAST_MODEL`, lotes de 120, 3 em paralelo, saída estruturada em JSON Schema) e, para o que sobrar, a categoria da Pluggy.
+- **Chat** (`ANTHROPIC_MODEL`): loop de tool use de até 8 rodadas. Usa o fallback de recusa do lado do servidor (beta `server-side-fallback-2026-07-01`): se o modelo recusar um pedido por engano, a API tenta de novo com outro modelo.
+- Sem `ANTHROPIC_API_KEY` o app sobe normalmente; só o chat responde 503.
 
 ## Testes
 
@@ -77,6 +84,9 @@ Os testes sobem um Postgres próprio com Testcontainers, então só precisam do 
 | `transaction` | Transações e regras de categorização |
 | `insight` | Alertas (assinaturas, aumentos, gastos fora do padrão) |
 | `pluggy` | Cliente HTTP da API da Pluggy (Open Finance) |
+| `ai` | Configuração do cliente da Anthropic (só existe com `ANTHROPIC_API_KEY`) |
+| `categorization` | Categorização: regras do usuário → IA em lotes → categoria da Pluggy |
+| `chat` | Chat com tool use: o Claude consulta transações, resumos, assinaturas e saldos |
 | `sync` | Sincronização de contas e transações, com agendamento diário |
 | `overview` | Visão geral (junta contas, totais, gráficos, assinaturas e alertas) |
 | `web` | Tratamento de erros e usuário atual |

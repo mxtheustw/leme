@@ -1,6 +1,8 @@
 package br.com.leme.web;
 
+import br.com.leme.ai.AiUnavailableException;
 import br.com.leme.pluggy.PluggyException;
+import com.anthropic.errors.AnthropicException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -94,6 +96,18 @@ class ApiExceptionHandler {
     ProblemDetail pluggy(PluggyException e) {
         log.warn("Erro na Pluggy: {}", e.getMessage());
         return problem(HttpStatus.BAD_GATEWAY, "Falha na Pluggy", "Não foi possível falar com a Pluggy. Tente de novo em instantes.");
+    }
+
+    @ExceptionHandler(AiUnavailableException.class)
+    ProblemDetail aiUnavailable(AiUnavailableException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "IA indisponível", e.getMessage());
+    }
+
+    /** Erro da API da Anthropic (limite de uso, sobrecarga, rede): também é serviço externo. */
+    @ExceptionHandler(AnthropicException.class)
+    ProblemDetail anthropic(AnthropicException e) {
+        log.warn("Erro na API da Anthropic: {}", e.getMessage());
+        return problem(HttpStatus.BAD_GATEWAY, "Falha na IA", "O assistente não respondeu agora. Tente de novo em instantes.");
     }
 
     /** Qualquer outro erro: registra o detalhe no log e não expõe nada interno ao cliente. */

@@ -2,6 +2,7 @@ package br.com.leme.sync;
 
 import br.com.leme.account.Item;
 import br.com.leme.account.ItemRepository;
+import br.com.leme.categorization.CategorizationService;
 import br.com.leme.insight.InsightService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,11 +19,14 @@ public class SyncService {
 
     private final ItemRepository items;
     private final ItemSynchronizer synchronizer;
+    private final CategorizationService categorization;
     private final InsightService insights;
 
-    public SyncService(ItemRepository items, ItemSynchronizer synchronizer, InsightService insights) {
+    public SyncService(ItemRepository items, ItemSynchronizer synchronizer, CategorizationService categorization,
+                       InsightService insights) {
         this.items = items;
         this.synchronizer = synchronizer;
+        this.categorization = categorization;
         this.insights = insights;
     }
 
@@ -46,9 +50,10 @@ public class SyncService {
                 synchronizer.markFailed(item.getId(), message);
             }
         }
-        // A categorização com IA (etapa 6) entra aqui, antes dos alertas.
+        // Categoriza antes dos alertas: a regra de "categoria acima da média" depende das categorias.
+        int categorized = categorization.categorizePending(userId);
         int newAlerts = insights.refreshAlerts(userId).size();
-        return new SyncReport(itemCount, accountCount, transactionCount, newAlerts, List.copyOf(errors));
+        return new SyncReport(itemCount, accountCount, transactionCount, categorized, newAlerts, List.copyOf(errors));
     }
 
     public List<Integer> usersWithConnections() {

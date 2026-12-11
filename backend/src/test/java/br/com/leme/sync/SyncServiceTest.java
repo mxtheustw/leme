@@ -87,7 +87,7 @@ class SyncServiceTest {
 
         SyncReport report = syncService.syncUser(user.getId());
 
-        assertThat(report).isEqualTo(new SyncReport(1, 1, 2, 0, List.of()));
+        assertThat(report).isEqualTo(new SyncReport(1, 1, 2, 2, 0, List.of()));
         assertThat(accounts.findById("acc-1")).get()
                 .satisfies(a -> assertThat(a.getBalance()).isEqualByComparingTo("1500.00"));
         assertThat(transactions.findById("tx-1")).get()

@@ -104,6 +104,15 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Não autenticado"));
     }
 
+    /** Neste contexto não há chave da Anthropic: o app funciona, só o chat fica indisponível. */
+    @Test
+    void chatWithoutApiKeyIsUnavailable() throws Exception {
+        mvc.perform(as(1, post("/api/chat")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"messages\": [{\"role\": \"user\", \"content\": \"Oi\"}]}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value("IA indisponível"));
+    }
+
     @Nested
     class Overview {
 

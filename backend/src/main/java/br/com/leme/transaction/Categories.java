@@ -1,6 +1,8 @@
 package br.com.leme.transaction;
 
+import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -28,6 +30,28 @@ public final class Categories {
     private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final int MAX_KEY_LENGTH = 40;
 
+    /** Categoria da Pluggy (em inglês) para a nossa. A primeira regra que casar vence. */
+    private static final List<Map.Entry<Pattern, String>> PLUGGY_MAP = List.of(
+            pluggy("credit card payment|card payment", "Pagamento de fatura"),
+            pluggy("investment|fixed income|variable income|pension|savings", "Investimentos"),
+            pluggy("transfer|pix|ted|doc|same person", "Transferências"),
+            pluggy("salary|wage|payroll", "Salário"),
+            pluggy("income|refund|cashback|interest", "Outras receitas"),
+            pluggy("supermarket|groceries", "Mercado"),
+            pluggy("food|restaurant|delivery|eating", "Alimentação"),
+            pluggy("taxi|ride|transport|gas station|fuel|parking|toll|vehicle|automotive", "Transporte"),
+            pluggy("rent|housing|condominium|mortgage", "Moradia"),
+            pluggy("electricity|water|internet|telecom|phone|utilities|services", "Contas e serviços"),
+            pluggy("streaming|subscription|digital services|software", "Assinaturas"),
+            pluggy("health|pharmacy|hospital|clinic|dentist|insurance", "Saúde"),
+            pluggy("education|school|course|book", "Educação"),
+            pluggy("leisure|entertainment|games|sports|tickets|gym", "Lazer"),
+            pluggy("travel|airline|hotel|accommodation|tourism", "Viagem"),
+            pluggy("pet", "Pets"),
+            pluggy("beauty|personal care", "Cuidados pessoais"),
+            pluggy("tax|fee|tariff|bank fees|iof", "Impostos e taxas"),
+            pluggy("shopping|clothing|electronics|online|store|retail", "Compras"));
+
     private Categories() {
     }
 
@@ -54,5 +78,24 @@ public final class Categories {
         key = NON_LETTERS.matcher(key).replaceAll(" ");
         key = SPACES.matcher(key).replaceAll(" ").trim();
         return key.length() > MAX_KEY_LENGTH ? key.substring(0, MAX_KEY_LENGTH) : key;
+    }
+
+    /**
+     * Última opção da categorização: traduz a categoria da Pluggy.
+     * Sem correspondência, entrada vira "Outras receitas" e saída vira "Outros".
+     */
+    public static String fromPluggy(String pluggyCategory, BigDecimal amount) {
+        if (pluggyCategory != null) {
+            for (Map.Entry<Pattern, String> entry : PLUGGY_MAP) {
+                if (entry.getKey().matcher(pluggyCategory).find()) {
+                    return entry.getValue();
+                }
+            }
+        }
+        return amount.signum() > 0 ? "Outras receitas" : OTHERS;
+    }
+
+    private static Map.Entry<Pattern, String> pluggy(String regex, String category) {
+        return Map.entry(Pattern.compile(regex, Pattern.CASE_INSENSITIVE), category);
     }
 }
