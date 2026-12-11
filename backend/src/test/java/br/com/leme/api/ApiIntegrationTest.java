@@ -104,6 +104,16 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Não autenticado"));
     }
 
+    /** O health check da plataforma de deploy é público e não expõe detalhes. */
+    @Test
+    void healthCheckIsPublic() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist());
+        mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+    }
+
     /** Neste contexto não há chave da Anthropic: o app funciona, só o chat fica indisponível. */
     @Test
     void chatWithoutApiKeyIsUnavailable() throws Exception {

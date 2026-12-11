@@ -25,6 +25,8 @@ Integrações: [Pluggy](https://pluggy.ai) (Open Finance) e API da Anthropic (Cl
 
 O navegador fala só com o Next; o servidor do Next chama a API Java repassando o cookie de sessão (padrão BFF).
 
+Para colocar no ar, veja o [guia de deploy](DEPLOY.md).
+
 ## Roteiro
 
 - [x] 1. Projeto Spring Boot, entidades JPA e migrações Flyway

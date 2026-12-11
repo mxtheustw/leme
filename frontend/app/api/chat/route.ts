@@ -2,6 +2,8 @@
 import { request } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
+// Uma pergunta pode exigir várias consultas ao Claude: dá até 60 s antes de a hospedagem cortar.
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   let body: unknown;
