@@ -49,7 +49,7 @@ class PersistenceMappingTest {
         Item item = items.save(new Item("item-1", user, "Nubank"));
         Account account = new Account("acc-1", item, user, "Conta corrente", AccountType.BANK);
         account.setBalance(new BigDecimal("1234.56"));
-        accounts.save(account);
+        account = accounts.save(account); // save() pode devolver outra instância (merge): use sempre o retorno
 
         Transaction tx = new Transaction("tx-1", user, account, LocalDate.of(2026, 12, 1), "IFOOD *RESTAURANTE", new BigDecimal("-45.90"));
         tx.categorize("Alimentação", CategorySource.AI);

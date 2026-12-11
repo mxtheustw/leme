@@ -26,7 +26,7 @@ O backend tem instruções próprias no [README do backend](backend/README.md).
 ## Roteiro
 
 - [x] 1. Projeto Spring Boot, entidades JPA e migrações Flyway
-- [ ] 2. Integração com a Pluggy e sincronização agendada
+- [x] 2. Integração com a Pluggy e sincronização agendada
 - [ ] 3. Assinaturas e alertas, com testes
 - [ ] 4. API REST
 - [ ] 5. Autenticação com Spring Security

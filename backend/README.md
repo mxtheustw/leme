@@ -37,3 +37,6 @@ Os testes sobem um Postgres próprio com Testcontainers, então só precisam do 
 | `account` | Conexões da Pluggy (`Item`) e contas |
 | `transaction` | Transações e regras de categorização |
 | `insight` | Alertas (assinaturas, aumentos, gastos fora do padrão) |
+| `pluggy` | Cliente HTTP da API da Pluggy (Open Finance) |
+| `sync` | Sincronização de contas e transações, com agendamento diário |
+| `config` | Configurações gerais (relógio, agendamento) |

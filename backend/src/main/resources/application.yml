@@ -9,5 +9,22 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 500
+        order_inserts: true
+        order_updates: true
   flyway:
     enabled: true
+
+leme:
+  pluggy:
+    base-url: https://api.pluggy.ai
+    client-id: ${PLUGGY_CLIENT_ID:}
+    client-secret: ${PLUGGY_CLIENT_SECRET:}
+  sync:
+    scheduler:
+      enabled: ${SYNC_SCHEDULER_ENABLED:true}
+      # Todo dia às 7h no horário de Brasília (10h UTC, como no vercel.json do frontend)
+      cron: "0 0 7 * * *"
