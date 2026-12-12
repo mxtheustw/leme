@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: leme
+      POSTGRES_USER: ${DB_USER:-leme}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - leme-pgdata:/var/lib/postgresql/data
+
+volumes:
+  leme-pgdata:

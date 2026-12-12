@@ -1,28 +1,30 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { api } from "@/lib/api";
 import { CATEGORIES } from "@/lib/categories";
-import { money, monthStart } from "@/lib/format";
-import { getAccounts, listTransactions } from "@/lib/queries";
+import { addMonths, money } from "@/lib/format";
+import type { Account, TxRow } from "@/lib/types";
 import { TxList } from "@/components/TxList";
 
 type Params = { q?: string; cat?: string; mes?: string; conta?: string; limite?: string };
 
 export default async function Transactions({ searchParams }: { searchParams: Promise<Params> }) {
-  const user = await requireUser();
   const p = await searchParams;
-  const limit = Math.min(Number(p.limite) || 100, 2000);
-  const validMonth = p.mes && /^\d{4}-\d{2}$/.test(p.mes) ? `${p.mes}-01` : undefined;
+  // A API devolve no máximo 500; pedimos um a mais para saber se existe próxima página.
+  const limit = Math.min(Number(p.limite) || 100, 499);
+  const month = p.mes && /^\d{4}-\d{2}$/.test(p.mes) ? p.mes : undefined;
+
+  const query = new URLSearchParams({ limit: String(limit + 1) });
+  if (p.q?.trim()) query.set("q", p.q.trim());
+  if (p.cat) query.set("category", p.cat);
+  if (p.conta) query.set("account", p.conta);
+  if (month) {
+    query.set("from", `${month}-01`);
+    query.set("to", `${addMonths(month, 1)}-01`);
+  }
 
   const [txs, accounts] = await Promise.all([
-    listTransactions(user.id, {
-      q: p.q?.trim() || undefined,
-      cat: p.cat || undefined,
-      account: p.conta || undefined,
-      from: validMonth,
-      to: validMonth ? monthStart(validMonth, 1) : undefined,
-      limit: limit + 1,
-    }),
-    getAccounts(user.id),
+    api<TxRow[]>(`/api/transactions?${query}`),
+    api<Account[]>("/api/accounts"),
   ]);
   const hasMore = txs.length > limit;
   const shown = txs.slice(0, limit);
@@ -30,7 +32,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
   const inc = shown.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
 
   const more = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][]);
-  more.set("limite", String(limit + 200));
+  more.set("limite", String(Math.min(limit + 200, 499)));
 
   return (
     <div>
@@ -67,7 +69,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
           Toque na categoria para corrigir. O Leme pode lembrar a correção para compras parecidas.
         </p>
         <TxList txs={shown} editable groupByDay />
-        {hasMore && (
+        {hasMore && limit < 499 && (
           <div style={{ textAlign: "center", marginTop: 12 }}>
             <Link className="btn ghost" href={`/transacoes?${more.toString()}`}>Carregar mais</Link>
           </div>

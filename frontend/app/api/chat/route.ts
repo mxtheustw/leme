@@ -1,24 +1,20 @@
-import { NextResponse } from "next/server";
-import { getUser } from "@/lib/auth";
-import { chat } from "@/lib/chat";
+// O componente de chat (no navegador) chama esta rota; ela repassa a conversa para a API Java com a sessão.
+import { request } from "@/lib/api";
 
+export const dynamic = "force-dynamic";
+// Uma pergunta pode exigir várias consultas ao Claude: dá até 60 s antes de a hospedagem cortar.
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  const user = await getUser();
-  if (!user) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-  const body = (await req.json().catch(() => null)) as { messages?: { role: string; content: string }[] } | null;
-  const history = (body?.messages ?? [])
-    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-    .map((m) => ({ role: m.role as "user" | "assistant", content: m.content.slice(0, 4000) }));
-  if (!history.length || history[history.length - 1].role !== "user") {
-    return NextResponse.json({ error: "Mensagem vazia" }, { status: 400 });
-  }
+  let body: unknown;
   try {
-    const reply = await chat(user.id, user.name, history);
-    return NextResponse.json({ reply });
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "JSON inválido" }, { status: 400 });
   }
+  const res = await request("/api/chat", { method: "POST", body });
+  if (res.status === 401) return Response.json({ error: "Sua sessão expirou. Entre de novo." }, { status: 401 });
+  const data = await res.json().catch(() => ({}));
+  // Sucesso: {reply}. Erro: Problem Details da API, cujo "detail" já vem em português.
+  return Response.json(res.ok ? data : { error: data.detail ?? "O assistente não respondeu." }, { status: res.status });
 }

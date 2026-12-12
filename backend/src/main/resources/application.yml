@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: leme
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/leme}
+    username: ${DB_USER:leme}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 500
+        order_inserts: true
+        order_updates: true
+  flyway:
+    enabled: true
+  session:
+    jdbc:
+      # As tabelas vêm da migração V2 do Flyway
+      initialize-schema: never
+
+server:
+  # Render, Railway e Fly.io informam a porta na variável PORT
+  port: ${PORT:8080}
+  # Atrás do proxy HTTPS da plataforma: respeita X-Forwarded-Proto/For
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      # Login dura 30 dias sem uso; cada acesso renova o prazo
+      timeout: 30d
+      cookie:
+        name: LEME_SESSION
+        http-only: true
+        same-site: lax
+        # true em produção (HTTPS); false no desenvolvimento local (HTTP)
+        secure: ${COOKIE_SECURE:false}
+
+leme:
+  pluggy:
+    base-url: https://api.pluggy.ai
+    client-id: ${PLUGGY_CLIENT_ID:}
+    client-secret: ${PLUGGY_CLIENT_SECRET:}
+  sync:
+    scheduler:
+      enabled: ${SYNC_SCHEDULER_ENABLED:true}
+      # Todo dia às 7h no horário de Brasília (10h UTC, como no vercel.json do frontend)
+      cron: "0 0 7 * * *"
+  anthropic:
+    # Sem chave, a categorização usa só regras + Pluggy e o chat responde 503.
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    # Chat: precisa raciocinar sobre os dados e usar ferramentas.
+    model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+    # Categorização: tarefa simples e em volume, vai no modelo mais barato.
+    fast-model: ${ANTHROPIC_FAST_MODEL:claude-haiku-5-5}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

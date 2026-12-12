@@ -1,18 +1,18 @@
+import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { items } from "@/lib/queries";
+import type { Item } from "@/lib/types";
 import { SubmitButton } from "@/components/SubmitButton";
 import { addItem, logout, removeItem, saveTelegram, syncNow } from "../../actions";
 
-function when(d: Date | null) {
+function when(d: string | null) {
   if (!d) return "nunca";
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(d);
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(d));
 }
 
 export default async function Settings({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const user = await requireUser();
   const { ok, erro } = await searchParams;
-  const list = await items(user.id);
-  const telegramOn = Boolean(process.env.TELEGRAM_BOT_TOKEN);
+  const list = await api<Item[]>("/api/items");
 
   return (
     <div className="stack">
@@ -43,9 +43,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                 <div style={{ minWidth: 0 }}>
                   <div className="tx-desc">{i.label ?? "Conexão"}</div>
                   <div className="tx-meta">
-                    <code>{i.id}</code> · última sincronização: {when(i.last_sync_at)}
+                    <code>{i.id}</code> · última sincronização: {when(i.lastSyncAt)}
                   </div>
-                  {i.last_error && <div className="small error">{i.last_error}</div>}
+                  {i.lastError && <div className="small error">{i.lastError}</div>}
                 </div>
                 <form action={removeItem}>
                   <input type="hidden" name="itemId" value={i.id} />
@@ -75,19 +75,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <div className="card">
         <h2>Alertas no Telegram (opcional)</h2>
-        {telegramOn ? (
-          <>
-            <p className="small muted" style={{ marginTop: 0 }}>
-              Mande qualquer mensagem para o seu bot, depois descubra seu chat ID (por exemplo, falando com o @userinfobot) e cole aqui.
-            </p>
-            <form action={saveTelegram} className="row wrap">
-              <input name="chatId" placeholder="Seu chat ID" defaultValue={user.telegram_chat_id ?? ""} />
-              <button className="btn" type="submit">Salvar</button>
-            </form>
-          </>
-        ) : (
-          <p className="small muted" style={{ margin: 0 }}>Configure TELEGRAM_BOT_TOKEN nas variáveis de ambiente para ativar.</p>
-        )}
+        <p className="small muted" style={{ marginTop: 0 }}>
+          Mande qualquer mensagem para o seu bot, depois descubra seu chat ID (por exemplo, falando com o @userinfobot) e cole aqui.
+          O envio dos alertas pelo Telegram ainda vai ser ligado no backend; por enquanto o chat ID só fica salvo.
+        </p>
+        <form action={saveTelegram} className="row wrap">
+          <input name="chatId" placeholder="Seu chat ID" defaultValue={user.telegramChatId ?? ""} />
+          <button className="btn" type="submit">Salvar</button>
+        </form>
       </div>
 
       <div className="card">

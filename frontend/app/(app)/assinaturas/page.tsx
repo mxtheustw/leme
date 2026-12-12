@@ -1,15 +1,13 @@
-import { requireUser } from "@/lib/auth";
-import { dateBR, money, todayISO } from "@/lib/format";
-import { detectSubscriptions } from "@/lib/insights";
-import { alerts } from "@/lib/queries";
-import { loadTxs } from "@/lib/sync";
+import { api } from "@/lib/api";
+import { dateBR, money } from "@/lib/format";
+import type { Alert, Subscription } from "@/lib/types";
 import { markAlertsRead } from "../../actions";
 
 export default async function SubscriptionsAndAlerts() {
-  const user = await requireUser();
-  const [txs, alertList] = await Promise.all([loadTxs(user.id), alerts(user.id, 50)]);
-  const today = todayISO();
-  const subs = detectSubscriptions(txs, today);
+  const [subs, alertList] = await Promise.all([
+    api<Subscription[]>("/api/subscriptions"),
+    api<Alert[]>("/api/alerts?limit=50"),
+  ]);
   const active = subs.filter((s) => s.active);
   const inactive = subs.filter((s) => !s.active);
   const monthly = active.reduce((s, x) => s + x.amount, 0);
@@ -57,7 +55,7 @@ export default async function SubscriptionsAndAlerts() {
               <div>
                 <b>{a.title}</b>
                 <div className="small muted">{a.body}</div>
-                <div className="small muted">{dateBR(a.created_at)}</div>
+                <div className="small muted">{dateBR(a.createdAt)}</div>
               </div>
             </div>
           ))

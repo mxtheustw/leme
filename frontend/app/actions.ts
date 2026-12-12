@@ -1,96 +1,71 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { sql } from "@/lib/db";
-import { createSession, destroySession, requireUser, verifyPassword } from "@/lib/auth";
-import { getItem } from "@/lib/pluggy";
-import { syncUser } from "@/lib/sync";
-import { descriptionKey, isCategory } from "@/lib/categories";
+import { api, ApiError, loginToApi, logoutFromApi } from "@/lib/api";
+import type { SyncReport } from "@/lib/types";
+
+const configMessage = (kind: "ok" | "erro", text: string) => `/config?${kind}=${encodeURIComponent(text.slice(0, 600))}`;
 
 export async function login(form: FormData) {
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  const [user] = await sql<{ id: number; password_hash: string }[]>`SELECT id, password_hash FROM users WHERE email = ${email}`;
-  if (!user || !verifyPassword(password, user.password_hash)) redirect("/login?erro=1");
-  await createSession(user.id);
+  if (!(await loginToApi(email, password))) redirect("/login?erro=1");
   redirect("/");
 }
 
 export async function logout() {
-  await destroySession();
+  await logoutFromApi();
   redirect("/login");
 }
 
 export async function addItem(form: FormData) {
-  const user = await requireUser();
-  const id = String(form.get("itemId") ?? "").trim();
+  const itemId = String(form.get("itemId") ?? "").trim();
   const label = String(form.get("label") ?? "").trim() || null;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/config?erro=" + encodeURIComponent("O ID do item deve ser um UUID (36 caracteres)."));
-  let name = label;
+  let target = configMessage("ok", "Conexão adicionada. Clique em Sincronizar agora.");
   try {
-    const item = await getItem(id);
-    name = label ?? item.connector?.name ?? null;
+    await api("/api/items", { method: "POST", body: { itemId, label } });
   } catch (e) {
-    redirect("/config?erro=" + encodeURIComponent("A Pluggy não encontrou esse item: " + (e as Error).message.slice(0, 200)));
+    // Validação, item de outro usuário ou item que a Pluggy não conhece: a API já explica em português.
+    if (!(e instanceof ApiError)) throw e;
+    target = configMessage("erro", Object.values(e.errors)[0] ?? e.message);
   }
-  await sql`
-    INSERT INTO items (id, user_id, label) VALUES (${id}, ${user.id}, ${name})
-    ON CONFLICT (id) DO NOTHING`;
   revalidatePath("/config");
-  redirect("/config?ok=" + encodeURIComponent("Conexão adicionada. Clique em Sincronizar agora."));
+  redirect(target);
 }
 
 export async function removeItem(form: FormData) {
-  const user = await requireUser();
-  await sql`DELETE FROM items WHERE id = ${String(form.get("itemId"))} AND user_id = ${user.id}`;
+  await api(`/api/items/${encodeURIComponent(String(form.get("itemId")))}`, { method: "DELETE" });
   revalidatePath("/", "layout");
   redirect("/config");
 }
 
 export async function syncNow() {
-  const user = await requireUser();
-  const r = await syncUser(user.id);
+  const r = await api<SyncReport>("/api/sync", { method: "POST" });
   revalidatePath("/", "layout");
-  const msg = r.errors.length
-    ? `Sincronização com erros: ${r.errors.join(" | ")}`
-    : `Pronto: ${r.accounts} contas, ${r.transactions} transações lidas, ${r.categorized} categorizadas, ${r.newAlerts} alertas novos.`;
-  redirect(`/config?${r.errors.length ? "erro" : "ok"}=${encodeURIComponent(msg.slice(0, 600))}`);
+  redirect(
+    r.errors.length
+      ? configMessage("erro", `Sincronização com erros: ${r.errors.join(" | ")}`)
+      : configMessage("ok", `Pronto: ${r.accounts} contas, ${r.transactions} transações lidas, ${r.categorized} categorizadas, ${r.newAlerts} alertas novos.`),
+  );
 }
 
 export async function setCategory(txId: string, category: string, remember: boolean) {
-  const user = await requireUser();
-  if (!isCategory(category)) return;
-  const [tx] = await sql<{ description: string }[]>`
-    UPDATE transactions SET category = ${category}, category_source = 'user'
-    WHERE id = ${txId} AND user_id = ${user.id} RETURNING description`;
-  if (tx && remember) {
-    const key = descriptionKey(tx.description);
-    if (key.length >= 3) {
-      await sql`
-        INSERT INTO rules (user_id, key, category) VALUES (${user.id}, ${key}, ${category})
-        ON CONFLICT (user_id, key) DO UPDATE SET category = EXCLUDED.category`;
-      // Aplica às outras transações parecidas que você não corrigiu à mão
-      const others = await sql<{ id: string; description: string }[]>`
-        SELECT id, description FROM transactions
-        WHERE user_id = ${user.id} AND COALESCE(category_source, '') <> 'user'`;
-      const ids = others.filter((o) => descriptionKey(o.description) === key).map((o) => o.id);
-      if (ids.length) {
-        await sql`UPDATE transactions SET category = ${category}, category_source = 'rule' WHERE id IN ${sql(ids)}`;
-      }
-    }
-  }
+  await api(`/api/transactions/${encodeURIComponent(txId)}/category`, { method: "PATCH", body: { category, remember } });
   revalidatePath("/", "layout");
 }
 
 export async function markAlertsRead() {
-  const user = await requireUser();
-  await sql`UPDATE alerts SET read = true WHERE user_id = ${user.id}`;
+  await api("/api/alerts/read-all", { method: "POST" });
   revalidatePath("/", "layout");
 }
 
 export async function saveTelegram(form: FormData) {
-  const user = await requireUser();
   const chatId = String(form.get("chatId") ?? "").trim() || null;
-  await sql`UPDATE users SET telegram_chat_id = ${chatId} WHERE id = ${user.id}`;
-  redirect("/config?ok=" + encodeURIComponent("Telegram salvo."));
+  try {
+    await api("/api/me/telegram", { method: "PUT", body: { chatId } });
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    redirect(configMessage("erro", Object.values(e.errors)[0] ?? e.message));
+  }
+  redirect(configMessage("ok", "Telegram salvo."));
 }
