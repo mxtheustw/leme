@@ -22,8 +22,8 @@ public class PluggyClient {
 
     /** A chave da API vale 2 horas; renovamos antes disso. */
     private static final Duration API_KEY_TTL = Duration.ofMinutes(90);
-    private static final int PAGE_SIZE = 500;
-    private static final int DEFAULT_MAX_PAGES = 20;
+    // Trava de segurança contra um cursor em loop. Alta porque o tamanho da página é decidido pela Pluggy.
+    private static final int DEFAULT_MAX_PAGES = 300;
 
     private final RestClient restClient;
     private final PluggyProperties properties;
@@ -66,7 +66,7 @@ public class PluggyClient {
                 .queryParam("accountId", accountId)
                 .queryParam("dateFrom", from)
                 .queryParam("dateTo", to)
-                .queryParam("pageSize", PAGE_SIZE)
+                // Sem pageSize: o /v2/transactions recusa esse parâmetro (400 INVALID_PARAMETERS); o tamanho da página é da Pluggy
                 .build()
                 .encode()
                 .toUriString();
