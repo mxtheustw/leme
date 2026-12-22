@@ -39,14 +39,15 @@ export async function removeItem(form: FormData) {
   redirect("/config");
 }
 
-export async function syncNow() {
+export async function syncNow(form?: FormData) {
   const r = await api<SyncReport>("/api/sync", { method: "POST" });
   revalidatePath("/", "layout");
-  redirect(
-    r.errors.length
-      ? configMessage("erro", `Sincronização com erros: ${r.errors.join(" | ")}`)
-      : configMessage("ok", `Pronto: ${r.accounts} contas, ${r.transactions} transações lidas, ${r.categorized} categorizadas, ${r.newAlerts} alertas novos.`),
-  );
+  // O botão do Início volta para o Início; o de Ajustes volta para Ajustes.
+  const base = form?.get("back") === "/" ? "/" : "/config";
+  const [kind, text] = r.errors.length
+    ? (["erro", `Sincronização com erros: ${r.errors.join(" | ")}`] as const)
+    : (["ok", `Pronto: ${r.transactions} transações lidas, ${r.categorized} categorizadas, ${r.newAlerts} alertas novos.`] as const);
+  redirect(`${base}?${kind}=${encodeURIComponent(text.slice(0, 600))}`);
 }
 
 export async function setCategory(txId: string, category: string, remember: boolean) {

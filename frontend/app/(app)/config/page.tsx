@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import type { Item } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { SubmitButton } from "@/components/SubmitButton";
+import { Toast } from "@/components/Toast";
 import { addItem, logout, removeItem, saveTelegram, syncNow } from "../../actions";
 
 function when(d: string | null) {
@@ -25,8 +26,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </div>
       </div>
 
-      {ok && <div className="notice"><Icon name="check" />{ok}</div>}
-      {erro && <div className="notice error"><Icon name="alert" />{erro}</div>}
+      <Toast ok={ok} error={erro} />
 
       <section className="card">
         <div className="row between wrap">
@@ -117,7 +117,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </p>
           <form action={saveTelegram} className="row">
             <input name="chatId" placeholder="Seu chat ID" defaultValue={user.telegramChatId ?? ""} style={{ flex: 1 }} />
-            <button className="btn ghost" type="submit">Salvar</button>
+            <SubmitButton className="btn ghost" pendingText="Salvando…">Salvar</SubmitButton>
           </form>
         </section>
 

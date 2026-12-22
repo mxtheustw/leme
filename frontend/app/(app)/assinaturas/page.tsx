@@ -3,6 +3,7 @@ import { categoryIcon } from "@/lib/categories";
 import { dateBR, money } from "@/lib/format";
 import type { Alert, Subscription } from "@/lib/types";
 import { Icon } from "@/components/Icon";
+import { SubmitButton } from "@/components/SubmitButton";
 import { markAlertsRead } from "../../actions";
 
 export default async function SubscriptionsAndAlerts() {
@@ -48,7 +49,7 @@ export default async function SubscriptionsAndAlerts() {
             </div>
             {unread > 0 && (
               <form action={markAlertsRead}>
-                <button className="btn ghost small" type="submit"><Icon name="check" />Marcar como lidos</button>
+                <SubmitButton className="btn ghost small" pendingText="Marcando…"><Icon name="check" />Marcar como lidos</SubmitButton>
               </form>
             )}
           </div>

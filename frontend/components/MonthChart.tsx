@@ -38,7 +38,7 @@ export function MonthChart({ data, active }: { data: MonthPoint[]; active: strin
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H = W > 480 ? 260 : 210;
+  const H = W > 480 ? 290 : 210;
   const max = niceMax(Math.max(1, ...data.flatMap((d) => [d.spent, d.income])));
   const plotW = W - PAD_LEFT;
   const plotH = H - PAD_BOTTOM - PAD_TOP;
