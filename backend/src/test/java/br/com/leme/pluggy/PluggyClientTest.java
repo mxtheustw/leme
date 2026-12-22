@@ -77,7 +77,7 @@ class PluggyClientTest {
         // Cursor em base64 com caracteres já codificados: não pode ser re-encodado
         String cursor = "?accountId=acc-1&after=YWJj%2FZGVm%3D%3D";
         expectAuth("key-1");
-        server.expect(requestTo(BASE + "/v2/transactions?accountId=acc-1&dateFrom=2025-12-11&dateTo=2026-12-11&pageSize=500"))
+        server.expect(requestTo(BASE + "/v2/transactions?accountId=acc-1&dateFrom=2025-12-11&dateTo=2026-12-11"))
                 .andRespond(json("{\"results\":[" + tx("tx-1") + "],\"next\":\"" + cursor + "\"}"));
         server.expect(requestTo(BASE + "/v2/transactions" + cursor))
                 .andRespond(json("{\"results\":[" + tx("tx-2") + "],\"next\":null}"));
@@ -91,7 +91,7 @@ class PluggyClientTest {
     @Test
     void stopsAtTheMaximumNumberOfPages() {
         expectAuth("key-1");
-        server.expect(requestTo(BASE + "/v2/transactions?accountId=acc-1&dateFrom=2026-12-01&dateTo=2026-12-11&pageSize=500"))
+        server.expect(requestTo(BASE + "/v2/transactions?accountId=acc-1&dateFrom=2026-12-01&dateTo=2026-12-11"))
                 .andRespond(json("{\"results\":[" + tx("tx-1") + "],\"next\":\"?after=abc\"}"));
 
         var transactions = client.listTransactions("acc-1", LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-11"), 1);
