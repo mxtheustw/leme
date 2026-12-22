@@ -81,7 +81,21 @@ export async function loginToApi(email: string, password: string): Promise<boole
   });
   if (res.status === 401 || res.status === 400) return false;
   if (!res.ok) throw await toError(res);
+  await keepSession(res);
+  return true;
+}
 
+/** "Entrar como demonstração": a API cria a sessão da conta fictícia. Devolve false se a demo estiver desligada. */
+export async function loginDemoToApi(): Promise<boolean> {
+  const res = await fetch(API_URL + "/api/auth/demo", { method: "POST", headers: headers(undefined, false), cache: "no-store" });
+  if (res.status === 404) return false;
+  if (!res.ok) throw await toError(res);
+  await keepSession(res);
+  return true;
+}
+
+/** Copia o cookie de sessão que a API criou para o domínio do Next. */
+async function keepSession(res: Response) {
   const session = res.headers
     .getSetCookie()
     .map((c) => c.split(";")[0])
@@ -96,7 +110,6 @@ export async function loginToApi(email: string, password: string): Promise<boole
     path: "/",
     maxAge: SESSION_MAX_AGE,
   });
-  return true;
 }
 
 /** Encerra a sessão na API (se ainda existir) e apaga o cookie do navegador. */

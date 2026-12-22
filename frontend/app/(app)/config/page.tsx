@@ -65,12 +65,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                     <div className="item-meta"><code>{i.id}</code></div>
                     {i.lastError && <div className="tiny error" style={{ marginTop: 4 }}>{i.lastError}</div>}
                   </div>
-                  <form action={removeItem}>
-                    <input type="hidden" name="itemId" value={i.id} />
-                    <button className="btn ghost icon" type="submit" aria-label={`Remover ${i.label ?? "conexão"}`} title="Remover">
-                      <Icon name="trash" />
-                    </button>
-                  </form>
+                  {!user.demo && (
+                    <form action={removeItem}>
+                      <input type="hidden" name="itemId" value={i.id} />
+                      <button className="btn ghost icon" type="submit" aria-label={`Remover ${i.label ?? "conexão"}`} title="Remover">
+                        <Icon name="trash" />
+                      </button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
@@ -80,13 +82,33 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               Nenhum banco conectado ainda.
             </div>
           )}
-          <form action={syncNow}>
-            <SubmitButton className="btn block" pendingText="Sincronizando… pode levar 1 minuto">
-              <Icon name="refresh" />Sincronizar agora
-            </SubmitButton>
-          </form>
+          {user.demo ? (
+            <p className="small muted">Na demonstração as conexões são fictícias e não sincronizam com bancos de verdade.</p>
+          ) : (
+            <form action={syncNow}>
+              <SubmitButton className="btn block" pendingText="Sincronizando… pode levar 1 minuto">
+                <Icon name="refresh" />Sincronizar agora
+              </SubmitButton>
+            </form>
+          )}
         </section>
 
+        {user.demo ? (
+          <section className="card">
+            <div className="card-head">
+              <div className="row">
+                <span className="icon-bubble"><Icon name="info" /></span>
+                <h2>Sobre a demonstração</h2>
+              </div>
+            </div>
+            <p className="small muted">
+              Todos os valores desta conta são fictícios e são refeitos todo dia. Com uma conta de verdade, o Leme lê
+              seus bancos via Open Finance (Pluggy), categoriza os gastos com IA, detecta assinaturas e avisa quando algo
+              foge do normal. Você pode testar à vontade: trocar categorias, marcar alertas como lidos e perguntar ao assistente.
+            </p>
+          </section>
+        ) : (
+        <>
         <section className="card">
           <div className="card-head">
             <h2>Adicionar banco</h2>
@@ -120,6 +142,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <SubmitButton className="btn ghost" pendingText="Salvando…">Salvar</SubmitButton>
           </form>
         </section>
+        </>
+        )}
 
         <section className="card">
           <div className="card-head">

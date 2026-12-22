@@ -3,6 +3,7 @@ package br.com.leme.sync;
 import br.com.leme.account.Item;
 import br.com.leme.account.ItemRepository;
 import br.com.leme.categorization.CategorizationService;
+import br.com.leme.demo.DemoGuard;
 import br.com.leme.insight.InsightService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,17 +22,20 @@ public class SyncService {
     private final ItemSynchronizer synchronizer;
     private final CategorizationService categorization;
     private final InsightService insights;
+    private final DemoGuard demo;
 
     public SyncService(ItemRepository items, ItemSynchronizer synchronizer, CategorizationService categorization,
-                       InsightService insights) {
+                       InsightService insights, DemoGuard demo) {
         this.items = items;
         this.synchronizer = synchronizer;
         this.categorization = categorization;
         this.insights = insights;
+        this.demo = demo;
     }
 
     /** Sincroniza todos os bancos do usuário. Um banco com erro não impede os outros. */
     public SyncReport syncUser(Integer userId) {
+        demo.requireRealAccount(userId, "sincronizar com os bancos");
         int itemCount = 0;
         int accountCount = 0;
         int transactionCount = 0;
@@ -57,7 +61,8 @@ public class SyncService {
     }
 
     public List<Integer> usersWithConnections() {
-        return items.findDistinctUserIds();
+        // A sincronização diária pula a demonstração: as conexões dela não existem na Pluggy
+        return items.findDistinctUserIds().stream().filter(userId -> !demo.isDemo(userId)).toList();
     }
 
     private static String truncate(String message) {
