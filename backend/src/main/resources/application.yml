@@ -48,6 +48,12 @@ leme:
       enabled: ${SYNC_SCHEDULER_ENABLED:true}
       # Todo dia às 7h no horário de Brasília (10h UTC, como no vercel.json do frontend)
       cron: "0 0 7 * * *"
+  demo:
+    # Botão "Entrar como demonstração" na tela de login (conta com dados fictícios)
+    enabled: ${DEMO_ENABLED:true}
+    email: demo@leme.app
+    # Perguntas ao assistente por dia na demo, somando todos os visitantes
+    chat-daily-limit: ${DEMO_CHAT_DAILY_LIMIT:30}
   anthropic:
     # Sem chave, a categorização usa só regras + Pluggy e o chat responde 503.
     api-key: ${ANTHROPIC_API_KEY:}

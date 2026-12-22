@@ -2,6 +2,7 @@ package br.com.leme.chat;
 
 import br.com.leme.ai.AiUnavailableException;
 import br.com.leme.ai.AnthropicProperties;
+import br.com.leme.demo.DemoGuard;
 import br.com.leme.user.UserService;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.models.beta.AnthropicBeta;
@@ -54,15 +55,17 @@ public class ChatService {
     private final UserService users;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final DemoGuard demo;
 
     public ChatService(ObjectProvider<AnthropicClient> client, AnthropicProperties properties, ChatTools tools,
-                       UserService users, ObjectMapper objectMapper, Clock clock) {
+                       UserService users, ObjectMapper objectMapper, Clock clock, DemoGuard demo) {
         this.client = client;
         this.properties = properties;
         this.tools = tools;
         this.users = users;
         this.objectMapper = objectMapper;
         this.clock = clock;
+        this.demo = demo;
     }
 
     public ChatResponse chat(Integer userId, List<ChatMessage> messages) {
@@ -74,6 +77,8 @@ public class ChatService {
         if (anthropic == null) {
             throw new AiUnavailableException("O chat precisa da chave da Anthropic (ANTHROPIC_API_KEY) configurada no servidor.");
         }
+        // Só conta depois de saber que a IA está disponível: uma pergunta que nem foi feita não gasta a cota
+        demo.useChatQuota(userId);
 
         MessageCreateParams.Builder params = MessageCreateParams.builder()
                 .model(properties.model())

@@ -3,6 +3,7 @@ import { Logo } from "@/components/Logo";
 import { Nav } from "@/components/Nav";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
+import { logout } from "../actions";
 
 export const dynamic = "force-dynamic";
 // No plano gratuito do Render a API "dorme": o primeiro acesso pode levar quase 1 minuto para acordá-la.
@@ -24,6 +25,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {initials}
           </Link>
         </div>
+        {user.demo && (
+          <form action={logout} className="demo-bar" role="status">
+            <span><b>Demonstração</b><span className="hide-sm"> · os dados são fictícios</span></span>
+            <button type="submit" className="btn-link">Sair</button>
+          </form>
+        )}
         {children}
       </main>
     </div>

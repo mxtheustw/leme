@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { api, ApiError, loginToApi, logoutFromApi } from "@/lib/api";
+import { api, ApiError, loginDemoToApi, loginToApi, logoutFromApi } from "@/lib/api";
 import type { SyncReport } from "@/lib/types";
 
 const configMessage = (kind: "ok" | "erro", text: string) => `/config?${kind}=${encodeURIComponent(text.slice(0, 600))}`;
@@ -10,6 +10,11 @@ export async function login(form: FormData) {
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
   if (!(await loginToApi(email, password))) redirect("/login?erro=1");
+  redirect("/");
+}
+
+export async function loginDemo() {
+  if (!(await loginDemoToApi())) redirect("/login?erro=demo");
   redirect("/");
 }
 
@@ -40,10 +45,17 @@ export async function removeItem(form: FormData) {
 }
 
 export async function syncNow(form?: FormData) {
-  const r = await api<SyncReport>("/api/sync", { method: "POST" });
-  revalidatePath("/", "layout");
   // O botão do Início volta para o Início; o de Ajustes volta para Ajustes.
   const base = form?.get("back") === "/" ? "/" : "/config";
+  let r: SyncReport;
+  try {
+    r = await api<SyncReport>("/api/sync", { method: "POST" });
+  } catch (e) {
+    // Ex.: conta de demonstração (403). A API já explica em português.
+    if (!(e instanceof ApiError)) throw e;
+    redirect(`${base}?erro=${encodeURIComponent(e.message.slice(0, 600))}`);
+  }
+  revalidatePath("/", "layout");
   const [kind, text] = r.errors.length
     ? (["erro", `Sincronização com erros: ${r.errors.join(" | ")}`] as const)
     : (["ok", `Pronto: ${r.transactions} transações lidas, ${r.categorized} categorizadas, ${r.newAlerts} alertas novos.`] as const);

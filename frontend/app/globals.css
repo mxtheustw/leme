@@ -345,7 +345,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .item-meta { font-size: 0.78rem; color: var(--text-3); display: flex; gap: 6px; align-items: center; margin-top: 1px; white-space: nowrap; overflow: hidden; }
 .item-meta > span { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; }
 .item-meta > .tag, .item-meta > select { flex-shrink: 0; }
-@media (max-width: 719px) { .item-meta .hide-sm { display: none; } }
+@media (max-width: 719px) { .item-meta .hide-sm, .demo-bar .hide-sm { display: none; } }
 .item-amount { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
 .item-amount.in { color: var(--good); }
 .day-head {
@@ -503,6 +503,18 @@ input[type="month"]::-webkit-calendar-picker-indicator { filter: invert(0.75); c
 .login-card h1 { font-size: 1.7rem; }
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; margin-bottom: 8px; }
 .login-foot { text-align: center; font-size: 0.78rem; color: var(--text-3); }
+
+.login-form { display: flex; flex-direction: column; gap: 16px; }
+.login-or { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 0.72rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.12em; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
+
+/* ---------------------------------------------------------------- Faixa da demonstração */
+.demo-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; white-space: nowrap;
+  margin-bottom: 18px; padding: 10px 16px; border-radius: 99px;
+  background: var(--irid); color: var(--ink-on-irid); font-size: 0.85rem;
+}
+.demo-bar .btn-link { color: var(--ink-on-irid); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------------------------------------------------------------- Saldo (herói) */
 .hero-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 18px; }

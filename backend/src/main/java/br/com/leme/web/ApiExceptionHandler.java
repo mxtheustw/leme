@@ -1,6 +1,8 @@
 package br.com.leme.web;
 
 import br.com.leme.ai.AiUnavailableException;
+import br.com.leme.demo.DemoLimitException;
+import br.com.leme.demo.DemoRestrictedException;
 import br.com.leme.pluggy.PluggyException;
 import com.anthropic.errors.AnthropicException;
 import org.slf4j.Logger;
@@ -36,6 +38,16 @@ class ApiExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     ProblemDetail conflict(ConflictException e) {
         return problem(HttpStatus.CONFLICT, "Conflito", e.getMessage());
+    }
+
+    @ExceptionHandler(DemoRestrictedException.class)
+    ProblemDetail demoRestricted(DemoRestrictedException e) {
+        return problem(HttpStatus.FORBIDDEN, "Indisponível na demonstração", e.getMessage());
+    }
+
+    @ExceptionHandler(DemoLimitException.class)
+    ProblemDetail demoLimit(DemoLimitException e) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS, "Limite da demonstração", e.getMessage());
     }
 
     @ExceptionHandler(UnauthenticatedException.class)

@@ -1,5 +1,7 @@
 package br.com.leme.user;
 
+import br.com.leme.demo.DemoProperties;
+import br.com.leme.demo.DemoRestrictedException;
 import br.com.leme.web.NotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -14,10 +16,12 @@ public class UserService {
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final DemoProperties demo;
 
-    public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder, DemoProperties demo) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.demo = demo;
     }
 
     /** Cria o usuário, ou atualiza nome e senha se o e-mail já existir. */
@@ -41,20 +45,31 @@ public class UserService {
                     return existing;
                 })
                 .orElseGet(() -> users.save(new User(name.trim(), normalizedEmail, hash)));
-        return MeResponse.from(user);
+        return toResponse(user);
     }
 
     @Transactional(readOnly = true)
     public MeResponse me(Integer userId) {
-        return MeResponse.from(find(userId));
+        return toResponse(find(userId));
     }
 
     @Transactional
     public MeResponse changeTelegram(Integer userId, TelegramRequest request) {
         User user = find(userId);
+        if (isDemo(user)) {
+            throw new DemoRestrictedException("Na demonstração não dá para configurar o Telegram: os dados são fictícios.");
+        }
         String chatId = request.chatId() == null || request.chatId().isBlank() ? null : request.chatId();
         user.changeTelegramChatId(chatId);
-        return MeResponse.from(user);
+        return toResponse(user);
+    }
+
+    private boolean isDemo(User user) {
+        return user.getEmail().equals(demo.email());
+    }
+
+    private MeResponse toResponse(User user) {
+        return MeResponse.from(user, isDemo(user));
     }
 
     private User find(Integer userId) {
