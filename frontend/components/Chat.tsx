@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
+import { Logo } from "./Logo";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 const SUGGESTIONS = [
-  "Como estou este mês?",
-  "Quanto gastei com delivery nos últimos 30 dias?",
-  "Tenho alguma assinatura esquecida?",
-  "Onde posso economizar?",
-  "Compare meus gastos com o mês passado",
+  { icon: "📊", text: "Como estou este mês?" },
+  { icon: "🍔", text: "Quanto gastei com delivery nos últimos 30 dias?" },
+  { icon: "📺", text: "Tenho alguma assinatura esquecida?" },
+  { icon: "💡", text: "Onde posso economizar?" },
 ];
 
 
@@ -64,19 +65,34 @@ export function Chat({ firstName, userId }: { firstName: string; userId: number 
 
   return (
     <div className="chat">
-      <div className="row between">
-        <h1>Conversar</h1>
+      <div className="chat-head">
+        <div className="who">
+          <Logo size={40} />
+          <div>
+            <h1 style={{ fontSize: "1.1rem" }}>Assistente Leme</h1>
+            <div className="status">Lê suas transações para responder</div>
+          </div>
+        </div>
         {messages.length > 0 && (
-          <button className="btn ghost small" onClick={() => setMessages([])}>Nova conversa</button>
+          <button className="btn ghost small" onClick={() => setMessages([])}>
+            <Icon name="newChat" />Nova conversa
+          </button>
         )}
       </div>
       <div className="messages">
         {messages.length === 0 && (
-          <div className="stack" style={{ marginTop: 16 }}>
-            <p className="muted">Oi, {firstName}! Pergunte qualquer coisa sobre o seu dinheiro.</p>
+          <div className="welcome">
+            <Logo size={56} />
+            <div>
+              <h2>Oi, {firstName}! Como posso ajudar?</h2>
+              <p className="muted small" style={{ marginTop: 6 }}>Pergunte qualquer coisa sobre o seu dinheiro.</p>
+            </div>
             <div className="suggestions">
               {SUGGESTIONS.map((s) => (
-                <button key={s} className="chip" onClick={() => send(s)}>{s}</button>
+                <button key={s.text} className="chip" onClick={() => send(s.text)}>
+                  <span aria-hidden>{s.icon}</span>
+                  {s.text}
+                </button>
               ))}
             </div>
           </div>
@@ -84,7 +100,11 @@ export function Chat({ firstName, userId }: { firstName: string; userId: number 
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>{m.role === "assistant" ? render(m.content) : m.content}</div>
         ))}
-        {loading && <div className="msg assistant typing">Consultando suas finanças…</div>}
+        {loading && (
+          <div className="msg assistant typing" aria-label="Consultando suas finanças">
+            <i /><i /><i />
+          </div>
+        )}
         <div ref={bottom} />
       </div>
       <form
@@ -96,7 +116,9 @@ export function Chat({ firstName, userId }: { firstName: string; userId: number 
       >
         <textarea
           value={input}
-          placeholder="Ex.: quanto gastei com Uber em novembro?"
+          rows={1}
+          placeholder="Pergunte sobre seu dinheiro…"
+          aria-label="Mensagem"
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -105,7 +127,9 @@ export function Chat({ firstName, userId }: { firstName: string; userId: number 
             }
           }}
         />
-        <button className="btn" type="submit" disabled={loading || !input.trim()}>Enviar</button>
+        <button className="btn" type="submit" disabled={loading || !input.trim()} aria-label="Enviar">
+          <Icon name="send" />
+        </button>
       </form>
     </div>
   );

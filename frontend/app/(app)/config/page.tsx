@@ -1,11 +1,13 @@
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import type { Item } from "@/lib/types";
+import { Icon } from "@/components/Icon";
 import { SubmitButton } from "@/components/SubmitButton";
+import { Toast } from "@/components/Toast";
 import { addItem, logout, removeItem, saveTelegram, syncNow } from "../../actions";
 
 function when(d: string | null) {
-  if (!d) return "nunca";
+  if (!d) return "nunca sincronizado";
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(d));
 }
 
@@ -13,83 +15,124 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const user = await requireUser();
   const { ok, erro } = await searchParams;
   const list = await api<Item[]>("/api/items");
+  const initials = user.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <div className="stack">
-      <div className="header">
+      <div className="page-head">
         <div>
+          <div className="eyebrow">Conta, bancos e notificações</div>
           <h1>Ajustes</h1>
-          <p className="muted" style={{ margin: 0 }}>{user.name} · {user.email}</p>
         </div>
-        <form action={logout}>
-          <button className="btn ghost small" type="submit">Sair</button>
-        </form>
       </div>
 
-      {ok && <div className="notice">{ok}</div>}
-      {erro && <div className="notice error">{erro}</div>}
+      <Toast ok={ok} error={erro} />
 
-      <div className="card">
+      <section className="card">
         <div className="row between wrap">
-          <h2>Bancos conectados</h2>
-          <form action={syncNow}>
-            <SubmitButton pendingText="Sincronizando… (pode levar 1 min)">Sincronizar agora</SubmitButton>
+          <div className="row" style={{ gap: 14 }}>
+            <span className="logo" style={{ width: 48, height: 48, fontWeight: 700, color: "var(--accent-ink)" }}>{initials}</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 600 }}>{user.name}</div>
+              <div className="small muted">{user.email}</div>
+            </div>
+          </div>
+          <form action={logout}>
+            <button className="btn danger small" type="submit"><Icon name="logout" />Sair</button>
           </form>
         </div>
-        {list.length ? (
-          <ul className="tx-list">
-            {list.map((i) => (
-              <li key={i.id} className="tx" style={{ gridTemplateColumns: "1fr auto" }}>
-                <div style={{ minWidth: 0 }}>
-                  <div className="tx-desc">{i.label ?? "Conexão"}</div>
-                  <div className="tx-meta">
-                    <code>{i.id}</code> · última sincronização: {when(i.lastSyncAt)}
+      </section>
+
+      <div className="grid two" style={{ alignItems: "start" }}>
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h2>Bancos conectados</h2>
+              <div className="sub">A sincronização também roda sozinha uma vez por dia</div>
+            </div>
+          </div>
+          {list.length ? (
+            <ul className="list" style={{ marginBottom: 14 }}>
+              {list.map((i) => (
+                <li key={i.id} className="item">
+                  <span className="cat-icon sm" aria-hidden><Icon name="bank" size={17} /></span>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="item-title">{i.label ?? "Conexão"}</div>
+                    <div className="item-meta">
+                      {i.lastError ? <span className="tag bad">erro</span> : <span className="tag good">ok</span>}
+                      <span>{when(i.lastSyncAt)}</span>
+                    </div>
+                    <div className="item-meta"><code>{i.id}</code></div>
+                    {i.lastError && <div className="tiny error" style={{ marginTop: 4 }}>{i.lastError}</div>}
                   </div>
-                  {i.lastError && <div className="small error">{i.lastError}</div>}
-                </div>
-                <form action={removeItem}>
-                  <input type="hidden" name="itemId" value={i.id} />
-                  <button className="btn ghost small" type="submit">Remover</button>
-                </form>
-              </li>
-            ))}
+                  <form action={removeItem}>
+                    <input type="hidden" name="itemId" value={i.id} />
+                    <button className="btn ghost icon" type="submit" aria-label={`Remover ${i.label ?? "conexão"}`} title="Remover">
+                      <Icon name="trash" />
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="empty">
+              <span className="icon-bubble"><Icon name="bank" /></span>
+              Nenhum banco conectado ainda.
+            </div>
+          )}
+          <form action={syncNow}>
+            <SubmitButton className="btn block" pendingText="Sincronizando… pode levar 1 minuto">
+              <Icon name="refresh" />Sincronizar agora
+            </SubmitButton>
+          </form>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <h2>Adicionar banco</h2>
+          </div>
+          <ol className="steps">
+            <li><span>Conecte o banco no <a href="https://meu.pluggy.ai" target="_blank" rel="noreferrer">Meu Pluggy</a>.</span></li>
+            <li><span>Autorize-o na aplicação do <a href="https://dashboard.pluggy.ai" target="_blank" rel="noreferrer">dashboard da Pluggy</a>.</span></li>
+            <li><span>Cole abaixo o ID do item gerado. Repita para cada banco.</span></li>
+          </ol>
+          <form action={addItem} className="stack" style={{ gap: 10 }}>
+            <input name="itemId" placeholder="ID do item (ex.: 1a2b3c4d-…)" required />
+            <input name="label" placeholder="Apelido (ex.: Nubank)" />
+            <SubmitButton pendingText="Verificando…"><Icon name="plus" />Adicionar banco</SubmitButton>
+          </form>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <div className="row">
+              <span className="icon-bubble"><Icon name="telegram" /></span>
+              <h2>Alertas no Telegram</h2>
+            </div>
+            <span className="tag">opcional</span>
+          </div>
+          <p className="small muted" style={{ marginBottom: 12 }}>
+            Mande uma mensagem para o seu bot e descubra seu chat ID (por exemplo, com o @userinfobot).
+            O envio pelo Telegram ainda vai ser ligado no backend; por enquanto o chat ID só fica salvo.
+          </p>
+          <form action={saveTelegram} className="row">
+            <input name="chatId" placeholder="Seu chat ID" defaultValue={user.telegramChatId ?? ""} style={{ flex: 1 }} />
+            <SubmitButton className="btn ghost" pendingText="Salvando…">Salvar</SubmitButton>
+          </form>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <div className="row">
+              <span className="icon-bubble"><Icon name="phone" /></span>
+              <h2>Instalar no celular</h2>
+            </div>
+          </div>
+          <ul className="list small muted" style={{ display: "grid", gap: 8 }}>
+            <li><b style={{ color: "var(--text)" }}>iPhone:</b> no Safari, toque em Compartilhar → Adicionar à Tela de Início.</li>
+            <li><b style={{ color: "var(--text)" }}>Android:</b> no Chrome, toque no menu ⋮ → Instalar app.</li>
           </ul>
-        ) : (
-          <p className="muted small">Nenhum banco conectado ainda.</p>
-        )}
-      </div>
-
-      <div className="card">
-        <h2>Adicionar banco</h2>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          Conecte o banco no <a href="https://meu.pluggy.ai" target="_blank" rel="noreferrer"><u>Meu Pluggy</u></a>, autorize-o na
-          aplicação de demonstração do <a href="https://dashboard.pluggy.ai" target="_blank" rel="noreferrer"><u>dashboard da Pluggy</u></a> e
-          cole aqui o ID do item gerado. Repita para cada banco.
-        </p>
-        <form action={addItem} className="row wrap">
-          <input name="itemId" placeholder="ID do item (ex.: 1a2b3c4d-...)" required style={{ flex: 2, minWidth: 220 }} />
-          <input name="label" placeholder="Apelido (ex.: Nubank)" style={{ flex: 1, minWidth: 140 }} />
-          <SubmitButton pendingText="Verificando…">Adicionar</SubmitButton>
-        </form>
-      </div>
-
-      <div className="card">
-        <h2>Alertas no Telegram (opcional)</h2>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          Mande qualquer mensagem para o seu bot, depois descubra seu chat ID (por exemplo, falando com o @userinfobot) e cole aqui.
-          O envio dos alertas pelo Telegram ainda vai ser ligado no backend; por enquanto o chat ID só fica salvo.
-        </p>
-        <form action={saveTelegram} className="row wrap">
-          <input name="chatId" placeholder="Seu chat ID" defaultValue={user.telegramChatId ?? ""} />
-          <button className="btn" type="submit">Salvar</button>
-        </form>
-      </div>
-
-      <div className="card">
-        <h2>Instalar no celular</h2>
-        <p className="small muted" style={{ margin: 0 }}>
-          iPhone: abra no Safari → Compartilhar → <b>Adicionar à Tela de Início</b>. Android: no Chrome → menu ⋮ → <b>Instalar app</b>.
-        </p>
+        </section>
       </div>
     </div>
   );

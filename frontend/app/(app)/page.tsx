@@ -1,37 +1,65 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { addMonths, dateBR, money, monthLabel } from "@/lib/format";
+import { dateBR, money, monthLong } from "@/lib/format";
 import type { Account, Overview as OverviewData } from "@/lib/types";
-import { Donut, MonthBars } from "@/components/charts";
+import { BalanceCard } from "@/components/BalanceCard";
+import { CategoryRank } from "@/components/charts";
+import { Icon } from "@/components/Icon";
+import { MonthChart } from "@/components/MonthChart";
+import { MonthNav } from "@/components/MonthNav";
+import { QuickActions } from "@/components/QuickActions";
+import { Toast } from "@/components/Toast";
 import { TxList } from "@/components/TxList";
 
-export default async function Overview({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+
+/** Linha de data no topo do cartão: "SEG 22 DEZ" · "DIA 22/31" (ou o mês, se for um mês passado). */
+function dateLine(month: string, current: boolean): [string, string] {
+  const [y, m] = month.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (!current) return [monthLong(month), `${daysInMonth} dias`];
+  const now = new Date();
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("pt-BR", { ...o, timeZone: "America/Sao_Paulo" }).format(now).replace(/\./g, "");
+  return [`${fmt({ weekday: "short" })} ${fmt({ day: "2-digit" })} ${fmt({ month: "short" })}`, `Dia ${Number(fmt({ day: "numeric" }))}/${daysInMonth}`];
+}
+
+export default async function Overview({ searchParams }: { searchParams: Promise<{ mes?: string; ok?: string; erro?: string }> }) {
   const user = await requireUser();
-  const { mes } = await searchParams;
+  const { mes, ok, erro } = await searchParams;
   const month = mes && /^\d{4}-\d{2}$/.test(mes) ? mes : undefined;
 
-  // Os cálculos (mês anterior cortado no mesmo dia, próximas cobranças etc.) agora ficam na API Java.
+  // Os cálculos (mês anterior cortado no mesmo dia, próximas cobranças etc.) ficam na API Java.
   const [data, accounts] = await Promise.all([
     api<OverviewData>(`/api/overview${month ? `?month=${month}` : ""}`),
     api<Account[]>("/api/accounts"),
   ]);
 
-  const bank = accounts.filter((a) => a.type === "BANK");
-  const cards = accounts.filter((a) => a.type === "CREDIT");
-  const delta = data.spentChangePercent;
   const firstName = user.name.split(" ")[0];
-  const ym = data.month;
-  const totals = data.totals;
-  const upcoming = data.upcomingSubscriptions;
-  const alertList = data.latestAlerts;
+  const { totals, spentChangePercent: delta, upcomingSubscriptions: upcoming } = data;
+  const unreadAlerts = data.latestAlerts.filter((a) => !a.read);
+  const banks = accounts.filter((a) => a.type === "BANK");
+  const cards = accounts.filter((a) => a.type === "CREDIT");
 
   if (!accounts.length) {
     return (
       <div className="stack">
-        <h1>Olá, {firstName} 👋</h1>
-        <div className="card notice">
-          Nenhuma conta conectada ainda. Vá em <Link href="/config"><b>Ajustes</b></Link> para ligar seus bancos pelo Meu Pluggy.
+        <div className="page-head">
+          <div>
+            <div className="eyebrow">{greeting()}, {firstName} 👋</div>
+            <h1>Bem-vindo ao Leme</h1>
+          </div>
+        </div>
+        <div className="card">
+          <div className="empty" style={{ padding: "40px 16px" }}>
+            <span className="icon-bubble accent"><Icon name="bank" /></span>
+            <b style={{ color: "var(--text)", fontSize: "1rem" }}>Nenhuma conta conectada ainda</b>
+            <span>Conecte seus bancos pelo Meu Pluggy para ver seu dinheiro aqui.</span>
+            <Link href="/config" className="btn" style={{ marginTop: 10 }}>Conectar banco</Link>
+          </div>
         </div>
       </div>
     );
@@ -39,125 +67,144 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
   return (
     <div className="stack">
-      <div className="header">
+      <Toast ok={ok} error={erro} />
+      <div className="page-head">
         <div>
-          <h1>Olá, {firstName} 👋</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            {data.currentMonth ? "Seu mês até agora" : `Resumo de ${monthLabel(ym)}`}
-          </p>
+          <div className="eyebrow">{greeting()}, {firstName} 👋</div>
+          <h1>{data.currentMonth ? "Seu mês até agora" : "Resumo do mês"}</h1>
         </div>
-        <div className="row">
-          <Link className="btn ghost small" href={`/?mes=${addMonths(ym, -1)}`}>‹</Link>
-          <span className="small">{monthLabel(ym)}</span>
-          {!data.currentMonth && <Link className="btn ghost small" href={`/?mes=${addMonths(ym, 1)}`}>›</Link>}
-        </div>
+        <MonthNav month={data.month} isCurrent={data.currentMonth} />
       </div>
 
-      <div className="grid three">
-        <div className="card">
-          <div className="stat-label">Saldo em conta</div>
-          <div className="stat-value">{money(data.cash)}</div>
-          <div className="small muted">{bank.length} conta(s)</div>
-        </div>
-        <div className="card">
-          <div className="stat-label">Gastos no mês</div>
-          <div className="stat-value neg">{money(totals.spent)}</div>
-          {delta !== null && (
-            <div className={`delta ${delta > 0 ? "neg" : "pos"}`}>
-              {delta > 0 ? "▲" : "▼"} {Math.abs(Math.round(delta))}% vs. mesmo período do mês anterior
+      <BalanceCard
+        dateLine={dateLine(data.month, data.currentMonth)}
+        cash={data.cash}
+        accountsLabel={banks.length > 1 ? ` · ${banks.length} contas` : ""}
+        income={totals.income}
+        spent={totals.spent}
+        changePercent={delta}
+        months={data.lastMonths}
+      />
+
+      <QuickActions />
+
+      {unreadAlerts.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <div className="row">
+              <span className="icon-bubble warn"><Icon name="alert" /></span>
+              <h2>Merece sua atenção</h2>
             </div>
-          )}
-        </div>
-        <div className="card">
-          <div className="stat-label">Entradas no mês</div>
-          <div className="stat-value pos">{money(totals.income)}</div>
-          {cards.length > 0 && <div className="small muted">Faturas em aberto: {money(data.cardBill)}</div>}
-        </div>
-      </div>
-
-      {alertList.some((a) => !a.read) && (
-        <div className="card">
-          <div className="row between">
-            <h2>O que merece sua atenção</h2>
-            <Link href="/assinaturas" className="small muted">ver tudo ›</Link>
+            <Link href="/assinaturas" className="link-more">Ver tudo <Icon name="chevronRight" size={14} /></Link>
           </div>
-          {alertList.filter((a) => !a.read).map((a) => (
+          {unreadAlerts.slice(0, 3).map((a) => (
             <div key={a.id} className="alert">
-              <span className="alert-dot" />
+              <span className="icon-bubble warn"><Icon name="bell" /></span>
               <div>
                 <b>{a.title}</b>
                 <div className="small muted">{a.body}</div>
               </div>
             </div>
           ))}
-        </div>
+        </section>
       )}
 
-      <div className="grid two">
-        <div className="card">
-          <h2>Para onde foi o dinheiro</h2>
-          <Donut data={data.categories} />
-        </div>
-        <div className="card">
-          <h2>Últimos 6 meses</h2>
-          <MonthBars data={data.lastMonths} active={ym} />
-          <div className="row small muted" style={{ marginTop: 8 }}>
-            <span className="dot" style={{ background: "var(--income)" }} /> Entradas
-            <span className="dot" style={{ background: "var(--spend)", marginLeft: 12 }} /> Gastos
+      <div className="grid wide-left">
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h2>Entradas × gastos</h2>
+              <div className="sub">Últimos 6 meses · toque numa barra para ver o mês</div>
+            </div>
           </div>
-        </div>
+          <MonthChart data={data.lastMonths} active={data.month} />
+          <div className="legend-row" style={{ marginTop: 10 }}>
+            <span><i className="key" style={{ background: "var(--series-income)" }} />Entradas</span>
+            <span><i className="key" style={{ background: "var(--series-spend)" }} />Gastos</span>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h2>Para onde foi o dinheiro</h2>
+              <div className="sub">Gastos por categoria</div>
+            </div>
+          </div>
+          <CategoryRank data={data.categories} month={data.month} />
+        </section>
       </div>
 
-      <div className="grid two">
-        <div className="card">
-          <div className="row between">
+      <div className="grid wide-left">
+        <section className="card">
+          <div className="card-head">
             <h2>Últimas transações</h2>
-            <Link href="/transacoes" className="small muted">ver todas ›</Link>
+            <Link href="/transacoes" className="link-more">Ver extrato <Icon name="chevronRight" size={14} /></Link>
           </div>
           <TxList txs={data.recentTransactions} />
-        </div>
+        </section>
+
         <div className="stack">
-          <div className="card">
-            <div className="row between">
+          <section className="card">
+            <div className="card-head">
+              <h2>Contas e cartões</h2>
+            </div>
+            <ul className="list">
+              {banks.map((a) => (
+                <li key={a.id} className="item">
+                  <span className="cat-icon sm" aria-hidden><Icon name="bank" size={17} /></span>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="item-title">{a.name}</div>
+                    <div className="item-meta">Conta</div>
+                  </div>
+                  <span className="item-amount">{money(a.balance)}</span>
+                </li>
+              ))}
+              {cards.map((a) => {
+                const used = a.creditLimit ? Math.min(a.balance / a.creditLimit, 1) : null;
+                return (
+                  <li key={a.id} className="item">
+                    <span className="cat-icon sm" aria-hidden><Icon name="card" size={17} /></span>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="item-title">{a.name}</div>
+                      <div className="item-meta">
+                        Fatura{a.creditLimit ? ` · limite ${money(a.creditLimit)}` : ""}
+                      </div>
+                      {used !== null && (
+                        <div className="meter" title={`${Math.round(used * 100)}% do limite usado`}>
+                          <span className={used > 0.8 ? "warn" : ""} style={{ width: `${Math.max(used * 100, 1)}%` }} />
+                        </div>
+                      )}
+                    </div>
+                    <span className="item-amount">{money(a.balance)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
               <h2>Próximas cobranças</h2>
-              <Link href="/assinaturas" className="small muted">assinaturas ›</Link>
+              <Link href="/assinaturas" className="link-more">Assinaturas <Icon name="chevronRight" size={14} /></Link>
             </div>
             {upcoming.length ? (
-              <ul className="tx-list">
+              <ul className="list">
                 {upcoming.map((s) => (
-                  <li key={s.key} className="row between" style={{ padding: "8px 0" }}>
-                    <span>{s.name}</span>
-                    <span className="small muted">{dateBR(s.nextDate)} · <b>{money(s.amount)}</b></span>
+                  <li key={s.key} className="item">
+                    <span className="cat-icon sm" aria-hidden><Icon name="calendar" size={17} /></span>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="item-title">{s.name}</div>
+                      <div className="item-meta">{dateBR(s.nextDate)}</div>
+                    </div>
+                    <span className="item-amount">{money(s.amount)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="muted small">Nenhuma cobrança recorrente prevista para os próximos 10 dias.</p>
+              <p className="small faint">Nada previsto para os próximos 10 dias.</p>
             )}
-          </div>
-          <div className="card">
-            <h2>Contas</h2>
-            <ul className="tx-list">
-              {accounts.map((a) => (
-                <li key={a.id} className="row between" style={{ padding: "8px 0" }}>
-                  <span>
-                    {a.name}
-                    <span className="small muted"> · {a.type === "CREDIT" ? "cartão" : "conta"}</span>
-                  </span>
-                  <span className="tx-amount">
-                    {a.type === "CREDIT" ? (
-                      <>
-                        {money(a.balance)}
-                        {a.creditLimit ? <span className="small muted"> / {money(a.creditLimit)}</span> : null}
-                      </>
-                    ) : (
-                      money(a.balance)
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          </section>
         </div>
       </div>
     </div>
