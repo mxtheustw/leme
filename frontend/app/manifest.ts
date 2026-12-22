@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Você no comando do seu dinheiro",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6f7f9",
-    theme_color: "#0c5a8a",
+    background_color: "#0a0b10",
+    theme_color: "#0a0b10",
     lang: "pt-BR",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
