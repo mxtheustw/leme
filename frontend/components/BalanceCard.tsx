@@ -4,6 +4,7 @@ import { money, moneyParts, monthLabel } from "@/lib/format";
 import { Icon } from "./Icon";
 
 type Props = {
+  dateLine: [string, string];
   cash: number;
   accountsLabel: string;
   income: number;
@@ -49,19 +50,19 @@ function Sparkline({ months }: { months: Props["months"] }) {
     <svg className="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Sobra por mês: ${label}`}>
       <defs>
         <linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#34e0a1" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#34e0a1" stopOpacity="0" />
+          <stop offset="0" stopColor="#121410" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#121410" stopOpacity="0" />
         </linearGradient>
         <filter id="spark-glow" x="-20%" y="-50%" width="140%" height="200%">
           <feGaussianBlur stdDeviation="3" result="b" />
           <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
       </defs>
-      {min < 0 && <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,0.12)" strokeDasharray="3 4" />}
+      {min < 0 && <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="rgba(18,20,16,0.25)" strokeDasharray="3 4" />}
       <path d={area} fill="url(#spark-fill)" className="spark-area" />
-      <path d={line} fill="none" stroke="#34e0a1" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" filter="url(#spark-glow)" className="spark-line" pathLength={1} />
+      <path d={line} fill="none" stroke="#121410" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="spark-line" pathLength={1} />
       {values.map((v, i) => (
-        <circle key={i} cx={x(i)} cy={y(v)} r={i === values.length - 1 ? 4 : 2.6} fill={i === values.length - 1 ? "#eafff6" : "#34e0a1"} className="spark-dot" style={{ animationDelay: `${0.5 + i * 0.08}s` }}>
+        <circle key={i} cx={x(i)} cy={y(v)} r={i === values.length - 1 ? 4 : 2.6} fill={i === values.length - 1 ? "#ffffff" : "#121410"} stroke={i === values.length - 1 ? "#121410" : "none"} strokeWidth={2} className="spark-dot" style={{ animationDelay: `${0.5 + i * 0.08}s` }}>
           <title>{`${monthLabel(months[i].month)}: sobra de ${money(v)}`}</title>
         </circle>
       ))}
@@ -69,7 +70,7 @@ function Sparkline({ months }: { months: Props["months"] }) {
   );
 }
 
-export function BalanceCard({ cash, accountsLabel, income, spent, changePercent: delta, months }: Props) {
+export function BalanceCard({ dateLine, cash, accountsLabel, income, spent, changePercent: delta, months }: Props) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => setHidden(localStorage.getItem(HIDE_KEY) === "1"), []);
   const animated = useCountUp(cash);
@@ -85,6 +86,7 @@ export function BalanceCard({ cash, accountsLabel, income, spent, changePercent:
 
   return (
     <section className="hero" aria-label="Resumo">
+      <div className="date-line"><span>{dateLine[0]}</span><span>{dateLine[1]}</span></div>
       <div className="hero-top">
         <div style={{ minWidth: 0 }}>
           <div className="hero-label">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { dateBR, money } from "@/lib/format";
+import { dateBR, money, monthLong } from "@/lib/format";
 import type { Account, Overview as OverviewData } from "@/lib/types";
 import { BalanceCard } from "@/components/BalanceCard";
 import { CategoryRank } from "@/components/charts";
@@ -15,6 +15,16 @@ import { TxList } from "@/components/TxList";
 function greeting() {
   const h = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+
+/** Linha de data no topo do cartão: "SEG 22 DEZ" · "DIA 22/31" (ou o mês, se for um mês passado). */
+function dateLine(month: string, current: boolean): [string, string] {
+  const [y, m] = month.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (!current) return [monthLong(month), `${daysInMonth} dias`];
+  const now = new Date();
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("pt-BR", { ...o, timeZone: "America/Sao_Paulo" }).format(now).replace(/\./g, "");
+  return [`${fmt({ weekday: "short" })} ${fmt({ day: "2-digit" })} ${fmt({ month: "short" })}`, `Dia ${Number(fmt({ day: "numeric" }))}/${daysInMonth}`];
 }
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ mes?: string; ok?: string; erro?: string }> }) {
@@ -67,6 +77,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       </div>
 
       <BalanceCard
+        dateLine={dateLine(data.month, data.currentMonth)}
         cash={data.cash}
         accountsLabel={banks.length > 1 ? ` · ${banks.length} contas` : ""}
         income={totals.income}

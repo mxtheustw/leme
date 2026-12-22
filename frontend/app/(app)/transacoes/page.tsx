@@ -6,7 +6,13 @@ import type { Account, TxRow } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { TxList } from "@/components/TxList";
 
-type Params = { q?: string; cat?: string; mes?: string; conta?: string; limite?: string };
+type Params = { q?: string; cat?: string; mes?: string; conta?: string; limite?: string; tipo?: string };
+
+const KINDS = [
+  { value: "", label: "Tudo" },
+  { value: "entradas", label: "Entradas" },
+  { value: "saidas", label: "Saídas" },
+];
 
 export default async function Transactions({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
@@ -28,7 +34,16 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
     api<Account[]>("/api/accounts"),
   ]);
   const hasMore = txs.length > limit;
-  const shown = txs.slice(0, limit);
+  const page = txs.slice(0, limit);
+  // Filtro Tudo / Entradas / Saídas (controle segmentado), aplicado sobre a página carregada.
+  const kind = p.tipo === "entradas" || p.tipo === "saidas" ? p.tipo : "";
+  const shown = kind === "entradas" ? page.filter((t) => t.amount > 0) : kind === "saidas" ? page.filter((t) => t.amount < 0) : page;
+  const kindHref = (value: string) => {
+    const q = new URLSearchParams(Object.entries(p).filter(([k, v]) => v && k !== "tipo") as [string, string][]);
+    if (value) q.set("tipo", value);
+    const qs = q.toString();
+    return qs ? `/transacoes?${qs}` : "/transacoes";
+  };
   const out = shown.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const inc = shown.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
   const filtered = Boolean(p.q || p.cat || p.conta || p.mes);
@@ -45,7 +60,16 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
+      <div className="segmented" role="tablist" aria-label="Tipo de transação">
+        {KINDS.map((k) => (
+          <Link key={k.value} href={kindHref(k.value)} className={kind === k.value ? "on" : undefined} role="tab" aria-selected={kind === k.value} scroll={false}>
+            {k.label}
+          </Link>
+        ))}
+      </div>
+
       <form className="filters" method="get">
+        {kind && <input type="hidden" name="tipo" value={kind} />}
         <label className="search">
           <Icon name="search" />
           <span className="sr-only">Buscar</span>

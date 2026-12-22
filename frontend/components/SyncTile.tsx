@@ -8,7 +8,10 @@ export function SyncTile() {
   return (
     <button type="submit" className={pending ? "quick-tile busy" : "quick-tile"} disabled={pending} aria-live="polite">
       <span className="quick-icon"><Icon name="refresh" className="spin-on-busy" /></span>
-      <span>{pending ? "Sincronizando…" : "Sincronizar"}</span>
+      <span className="quick-label">
+        <span className="quick-k">{pending ? "Buscando…" : "Atualizar"}</span>
+        <span className="quick-v">{pending ? "Sincronizando" : "Bancos"}</span>
+      </span>
     </button>
   );
 }
