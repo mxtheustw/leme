@@ -1,6 +1,8 @@
 package br.com.leme.user;
 
 import br.com.leme.demo.DemoProperties;
+import com.anthropic.client.AnthropicClient;
+import org.springframework.beans.factory.ObjectProvider;
 import br.com.leme.demo.DemoRestrictedException;
 import br.com.leme.web.NotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,11 +19,15 @@ public class UserService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final DemoProperties demo;
+    private final ObjectProvider<AnthropicClient> anthropic;
 
-    public UserService(UserRepository users, PasswordEncoder passwordEncoder, DemoProperties demo) {
+    // ObjectProvider: o cliente da Anthropic só existe quando há chave (ver AnthropicConfig)
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder, DemoProperties demo,
+                       ObjectProvider<AnthropicClient> anthropic) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.demo = demo;
+        this.anthropic = anthropic;
     }
 
     /** Cria o usuário, ou atualiza nome e senha se o e-mail já existir. */
@@ -69,7 +75,7 @@ public class UserService {
     }
 
     private MeResponse toResponse(User user) {
-        return MeResponse.from(user, isDemo(user));
+        return MeResponse.from(user, isDemo(user), anthropic.getIfAvailable() != null);
     }
 
     private User find(Integer userId) {

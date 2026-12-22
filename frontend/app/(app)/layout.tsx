@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const initials = user.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   return (
     <div className="shell">
-      <Nav unread={count} />
+      <Nav unread={count} assistant={user.assistant} />
       <main className="main">
         <div className="mobile-top">
           <div className="row" style={{ gap: 8, fontWeight: 700, fontSize: "1.05rem" }}>

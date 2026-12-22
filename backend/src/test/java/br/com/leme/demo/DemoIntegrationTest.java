@@ -79,7 +79,9 @@ class DemoIntegrationTest {
     void entersWithoutPasswordAndSeesFictionalData() throws Exception {
         Cookie session = enterDemo();
 
-        mvc.perform(get("/api/me").cookie(session)).andExpect(jsonPath("$.demo").value(true));
+        mvc.perform(get("/api/me").cookie(session))
+                .andExpect(jsonPath("$.demo").value(true))
+                .andExpect(jsonPath("$.assistant").value(false)); // os testes rodam sem chave da Anthropic
         mvc.perform(get("/api/accounts").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3));

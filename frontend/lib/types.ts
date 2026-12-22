@@ -1,7 +1,8 @@
 // Formatos do JSON da API Java (os records do backend, em camelCase).
 
 // demo: conta de demonstração (dados fictícios); o app mostra uma faixa e esconde o que não funciona nela.
-export type User = { id: number; name: string; email: string; telegramChatId: string | null; demo: boolean };
+// assistant: a IA está configurada no servidor; sem ela, o assistente some do app.
+export type User = { id: number; name: string; email: string; telegramChatId: string | null; demo: boolean; assistant: boolean };
 
 export type Account = {
   id: string;

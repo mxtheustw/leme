@@ -19,8 +19,9 @@ function isActive(path: string, href: string) {
 }
 
 /** Menu lateral no computador e barra de abas flutuante no celular. */
-export function Nav({ unread }: { unread: number }) {
+export function Nav({ unread, assistant }: { unread: number; assistant: boolean }) {
   const path = usePathname();
+  const links = assistant ? LINKS : LINKS.filter((l) => l.href !== "/chat");
   return (
     <>
       <aside className="sidebar">
@@ -31,13 +32,14 @@ export function Nav({ unread }: { unread: number }) {
             <small>Você no comando do seu dinheiro</small>
           </div>
         </div>
-        {LINKS.map((l) => (
+        {links.map((l) => (
           <Link key={l.href} href={l.href} className={isActive(path, l.href) ? "side-link active" : "side-link"}>
             <Icon name={l.icon} />
             <span>{l.label}</span>
             {l.href === "/assinaturas" && unread > 0 && <span className="badge">{unread}</span>}
           </Link>
         ))}
+        {assistant && (
         <div className="side-cta">
           <div className="row" style={{ gap: 8, fontWeight: 600 }}>
             <Icon name="sparkle" size={16} /> Pergunte ao Leme
@@ -45,10 +47,11 @@ export function Nav({ unread }: { unread: number }) {
           <p>“Quanto gastei com delivery este mês?”</p>
           <Link href="/chat" className="btn small block">Abrir assistente</Link>
         </div>
+        )}
       </aside>
 
-      <nav className="tabbar" aria-label="Navegação principal">
-        {LINKS.map((l) => {
+      <nav className={assistant ? "tabbar" : "tabbar four"} aria-label="Navegação principal">
+        {links.map((l) => {
           const active = isActive(path, l.href);
           if (l.href === "/chat") {
             return (

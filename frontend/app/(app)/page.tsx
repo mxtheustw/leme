@@ -86,7 +86,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         months={data.lastMonths}
       />
 
-      <QuickActions />
+      <QuickActions assistant={user.assistant} />
 
       {unreadAlerts.length > 0 && (
         <section className="card">

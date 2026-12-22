@@ -10,15 +10,17 @@ const LINKS: { href: string; k: string; v: string; icon: IconName; feature?: boo
 ];
 
 /** Atalhos do Início: sincronizar agora e ir direto para as telas mais usadas. */
-export function QuickActions() {
+export function QuickActions({ assistant }: { assistant: boolean }) {
+  // Sem IA configurada, o atalho do assistente some e o destaque passa para o Extrato
+  const links = assistant ? LINKS : LINKS.slice(1).map((l, i) => ({ ...l, feature: i === 0 }));
   return (
-    <nav className="quick" aria-label="Ações rápidas">
-      {LINKS.slice(0, 1).map((l) => <QuickLink key={l.href} {...l} />)}
+    <nav className={assistant ? "quick" : "quick three"} aria-label="Ações rápidas">
+      {assistant && <QuickLink {...links[0]} />}
       <form action={syncNow}>
         <input type="hidden" name="back" value="/" />
         <SyncTile />
       </form>
-      {LINKS.slice(1).map((l) => <QuickLink key={l.href} {...l} />)}
+      {(assistant ? links.slice(1) : links).map((l) => <QuickLink key={l.href} {...l} />)}
     </nav>
   );
 }
